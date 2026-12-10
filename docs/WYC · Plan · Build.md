@@ -19,3 +19,4 @@
 | Contact link opens an email to harrisonh@wyccapital.com | 2026-12-09 |
 | Hover made small and quiet (no ripples, sparkles or colours) | 2026-12-09 |
 | Day / Night switch, top-right | 2026-12-09 |
+| Glitch intro + bursts, compact globe-style logo, no glow, tiny mouse spot | 2026-12-09 |

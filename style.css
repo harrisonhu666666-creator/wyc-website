@@ -20,8 +20,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",In
 .weave{position:absolute;inset:0;overflow:hidden}
 .weave canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .weave .w-bg{filter:blur(4px)}
-.weave .w-bloom{filter:blur(10px) brightness(1.5);mix-blend-mode:screen;opacity:.32}
-[data-theme="dark"] .weave .w-bloom{opacity:.7}
 .weave .w-grain{position:absolute;inset:-50%;opacity:.16;mix-blend-mode:overlay;pointer-events:none;animation:w-grain 1s steps(6) infinite;will-change:transform}
 [data-theme="dark"] .weave .w-grain{opacity:.22}
 @keyframes w-grain{0%{transform:translate(0,0)}20%{transform:translate(-7%,4%)}40%{transform:translate(5%,-6%)}60%{transform:translate(-3%,7%)}80%{transform:translate(6%,2%)}100%{transform:translate(0,0)}}
@@ -58,9 +56,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",In
 .session button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:700px){ .hud-tr{right:14px;top:14px} .session button{padding:8px 12px} }
 
-/* theme switch: page colours cross-fade, the texture fades out and back in */
+/* theme switch: page colours cross-fade (the texture glitches over in weave.js) */
 body,.links a,.foot,.hud{transition:background-color .6s ease,color .6s ease}
-.weave{transition:opacity .28s ease}
-.weave.w-out{opacity:0}
 
 @media (prefers-reduced-motion:reduce){ .weave .w-grain{animation:none} .links a,.links a::after{transition:none} }
