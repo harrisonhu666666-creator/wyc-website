@@ -1,0 +1,34 @@
+# Publishes the website to GitHub Pages (wycpartner.com) on every push to main.
+# Only the site files are served; README, docs and notes are not.
+name: Deploy site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect site files
+        run: |
+          mkdir -p _site/assets
+          cp index.html style.css weave.js CNAME _site/
+          cp assets/logo-mask.js _site/assets/
+          for d in investor-portal; do [ -d "$d" ] && cp -r "$d" _site/ || true; done
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
