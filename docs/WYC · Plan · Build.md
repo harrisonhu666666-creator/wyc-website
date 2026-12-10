@@ -1,7 +1,7 @@
 # WYC · Plan · Build
 
 ## Being built
-- wycpartner.com: DNS pointed 2026-12-10; waiting on GitHub's HTTPS certificate (up to ~1 hour).
+- Nothing right now.
 
 ## To-dos (founder)
 - Decide how real investor sign-in will work (fund administrator's portal vs our own private service). Why: the portal page is a front only. Next: Claude researches options and costs.
@@ -27,3 +27,4 @@
 | Investor Portal sign-in page live at /investor-portal/ (front only, no accounts yet) | 2026-12-10 |
 | GoDaddy DNS pointed at GitHub Pages (4 A records + www) | 2026-12-10 |
 | SEO and sharing: title, description, share card, schema, favicon, robots, sitemap, 404 | 2026-12-10 |
+| wycpartner.com live on HTTPS (domain verified with GitHub; www and http redirect to https) | 2026-12-10 |
