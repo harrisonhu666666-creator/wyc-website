@@ -47,6 +47,8 @@ const iris=(x,P)=>{ const f=((x%1)+1)%1*3, i=f|0, u=f-i, cs=[P.iris.pink,P.iris.
 function pickTheme(){
   let q=null; try{ q=new URLSearchParams(location.search).get('theme'); }catch(e){}
   if(q==='light'||q==='dark') return q;
+  let s=null; try{ s=sessionStorage.getItem('wyc-theme'); }catch(e){}   // the visitor's own pick, kept for this visit only
+  if(s==='light'||s==='dark') return s;
   const h=new Date().getHours(); return h>=7&&h<19? 'light' : 'dark';
 }
 
@@ -235,12 +237,27 @@ function start(){
 
 /* ---------- theme by time of day, corner notes ---------- */
 const pad=n=>String(n).padStart(2,'0');
+const btns=[...document.querySelectorAll('.session [data-set]')];
+function showPressed(theme){ btns.forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.set===theme))); }
+let fading=false;
+function applyTheme(theme, smooth){
+  if(root.getAttribute('data-theme')===theme){ showPressed(theme); return; }
+  showPressed(theme);
+  if(!smooth || reduced()){ root.setAttribute('data-theme',theme); layout(); start(); return; }
+  // fade the texture out, switch, fade it back in (page colours cross-fade in CSS)
+  fading=true; host.classList.add('w-out');
+  setTimeout(()=>{ root.setAttribute('data-theme',theme); layout(); start(); setTimeout(()=>{ host.classList.remove('w-out'); fading=false; },40); }, 280);
+}
+btns.forEach(b=>b.addEventListener('click',()=>{
+  if(fading) return;
+  try{ sessionStorage.setItem('wyc-theme',b.dataset.set); }catch(e){}
+  applyTheme(b.dataset.set,true);
+}));
 function tick(){
-  const d=new Date(), want=pickTheme();
-  if(root.getAttribute('data-theme')!==want){ root.setAttribute('data-theme',want); layout(); start(); }
-  const clk=document.getElementById('hudClock'), md=document.getElementById('hudMode'), ref=document.getElementById('hudRef'), yr=document.getElementById('year');
+  const d=new Date();
+  applyTheme(pickTheme(),true);
+  const clk=document.getElementById('hudClock'), ref=document.getElementById('hudRef'), yr=document.getElementById('year');
   if(clk) clk.textContent=`Local ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  if(md) md.textContent= want==='dark'? 'Night session' : 'Day session';
   if(ref) ref.textContent='Ref '+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   if(yr) yr.textContent=d.getFullYear();
 }

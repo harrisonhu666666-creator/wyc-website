@@ -17,3 +17,5 @@
 | New WYC project: own folder, own git repo, own sidebar section | 2026-12-09 |
 | Ripples made small and subtle | 2026-12-09 |
 | Contact link opens an email to harrisonh@wyccapital.com | 2026-12-09 |
+| Hover made small and quiet (no ripples, sparkles or colours) | 2026-12-09 |
+| Day / Night switch, top-right | 2026-12-09 |

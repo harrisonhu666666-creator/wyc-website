@@ -6,9 +6,11 @@
 <title>WYC Capital</title>
 <meta name="description" content="WYC Capital is a quantitative fund that trades volatility.">
 <script>
-  /* Light by day (7:00–18:59 local time), dark at night. ?theme=light or ?theme=dark forces one (for checking). */
-  (function(){ var q=null; try{ q=new URLSearchParams(location.search).get('theme'); }catch(e){}
-    var h=new Date().getHours(); document.documentElement.setAttribute('data-theme', q==='light'||q==='dark'? q : (h>=7&&h<19?'light':'dark')); })();
+  /* Light by day (7:00–18:59 local time), dark at night. The Day/Night switch overrides it for this visit;
+     ?theme=light or ?theme=dark forces one (for checking). */
+  (function(){ var q=null, s=null; try{ q=new URLSearchParams(location.search).get('theme'); }catch(e){} try{ s=sessionStorage.getItem('wyc-theme'); }catch(e){}
+    var h=new Date().getHours(), ok=function(v){ return v==='light'||v==='dark'; };
+    document.documentElement.setAttribute('data-theme', ok(q)? q : ok(s)? s : (h>=7&&h<19?'light':'dark')); })();
 </script>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -27,7 +29,13 @@
   </div>
 
   <div class="hud hud-bl" aria-hidden="true">WYC Capital / Quantitative<br>Volatility<br><span id="hudRef">Ref</span></div>
-  <div class="hud hud-tr" aria-hidden="true"><span id="hudClock">Local --:--</span><br><span id="hudMode">Day session</span></div>
+  <div class="hud-tr">
+    <span class="hud" id="hudClock" aria-hidden="true">Local --:--</span>
+    <div class="session" role="group" aria-label="Day or night session">
+      <button type="button" data-set="light" aria-pressed="false">Day</button>
+      <button type="button" data-set="dark" aria-pressed="false">Night</button>
+    </div>
+  </div>
 </main>
 <script src="assets/logo-mask.js"></script>
 <script src="weave.js"></script>
