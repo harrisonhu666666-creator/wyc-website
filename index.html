@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WYC Capital</title>
+<meta name="description" content="WYC Capital is a quantitative fund that trades volatility.">
+<script>
+  /* Light by day (7:00–18:59 local time), dark at night. ?theme=light or ?theme=dark forces one (for checking). */
+  (function(){ var q=null; try{ q=new URLSearchParams(location.search).get('theme'); }catch(e){}
+    var h=new Date().getHours(); document.documentElement.setAttribute('data-theme', q==='light'||q==='dark'? q : (h>=7&&h<19?'light':'dark')); })();
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="stage">
+  <div class="weave" id="weave" aria-hidden="true"></div>
+
+  <div class="center">
+    <h1 class="logo-slot" id="logoSlot"><span class="sr">WYC Capital</span></h1>
+    <nav class="links" aria-label="Main">
+      <a href="#contact">Contact</a>
+      <a href="#investor-portal">Investor Portal</a>
+      <a href="#privacy">Privacy</a>
+    </nav>
+    <footer class="foot">&copy; <span id="year">2026</span> WYC Capital</footer>
+  </div>
+
+  <div class="hud hud-bl" aria-hidden="true">WYC Capital / Quantitative<br>Volatility<br><span id="hudRef">Ref</span></div>
+  <div class="hud hud-tr" aria-hidden="true"><span id="hudClock">Local --:--</span><br><span id="hudMode">Day session</span></div>
+</main>
+<script src="assets/logo-mask.js"></script>
+<script src="weave.js"></script>
+</body>
+</html>

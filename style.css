@@ -1,0 +1,50 @@
+/* WYC Capital: one centred logo, three links, copyright (layout after dragoneer.com).
+   Light theme by day, dark by night (set on <html data-theme> in index.html). */
+:root{
+  --bg:#EFE9FC; --ink:#0E0A1A; --ink-2:rgba(14,10,26,.72); --ink-3:rgba(14,10,26,.46);
+  --accent:#5200FF; --hud:rgba(46,20,120,.42);
+}
+:root[data-theme="dark"]{
+  --bg:#06040E; --ink:#F2EFFF; --ink-2:rgba(236,232,255,.74); --ink-3:rgba(236,232,255,.42);
+  --accent:#8C68FF; --hud:rgba(180,165,255,.40);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",Inter,Arial,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+
+.stage{position:relative;min-height:100vh;min-height:100svh;overflow:hidden}
+
+/* the woven texture (canvas layers drawn by weave.js) */
+.weave{position:absolute;inset:0;overflow:hidden}
+.weave canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.weave .w-bg{filter:blur(4px)}
+.weave .w-bloom{filter:blur(10px) brightness(1.5);mix-blend-mode:screen;opacity:.32}
+[data-theme="dark"] .weave .w-bloom{opacity:.7}
+.weave .w-grain{position:absolute;inset:-50%;opacity:.16;mix-blend-mode:overlay;pointer-events:none;animation:w-grain 1s steps(6) infinite;will-change:transform}
+[data-theme="dark"] .weave .w-grain{opacity:.22}
+@keyframes w-grain{0%{transform:translate(0,0)}20%{transform:translate(-7%,4%)}40%{transform:translate(5%,-6%)}60%{transform:translate(-3%,7%)}80%{transform:translate(6%,2%)}100%{transform:translate(0,0)}}
+
+/* centred column */
+.center{position:relative;z-index:2;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:72px 16px 56px;pointer-events:none}
+.center a{pointer-events:auto}
+.logo-slot{margin:0;width:min(760px,80vw);aspect-ratio:765/150}
+@media (max-width:640px){ .logo-slot{width:min(300px,74vw);aspect-ratio:100/86.5} }
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.links{margin-top:clamp(48px,9vh,92px);display:flex;flex-wrap:wrap;justify-content:center;gap:10px clamp(26px,3.4vw,46px)}
+.links a{position:relative;color:var(--ink-2);text-decoration:none;font-size:18px;letter-spacing:.01em;padding:4px 0;transition:color .35s ease}
+.links a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.links a:hover,.links a:focus-visible{color:var(--ink)}
+.links a:hover::after,.links a:focus-visible::after{transform:scaleX(1)}
+.links a:focus-visible{outline:2px solid var(--accent);outline-offset:6px;border-radius:2px}
+@media (max-width:640px){ .links a{font-size:16px} }
+
+.foot{margin-top:clamp(56px,13vh,168px);font-size:14px;color:var(--ink-3);letter-spacing:.01em}
+
+/* tiny monospace corner notes */
+.hud{position:absolute;z-index:2;font:500 9px/1.6 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--hud);pointer-events:none}
+.hud-bl{left:22px;bottom:20px}
+.hud-tr{right:22px;top:20px;text-align:right}
+@media (max-width:700px){ .hud{display:none} }
+
+@media (prefers-reduced-motion:reduce){ .weave .w-grain{animation:none} .links a,.links a::after{transition:none} }
