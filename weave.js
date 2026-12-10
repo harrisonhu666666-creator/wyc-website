@@ -159,10 +159,10 @@ window.addEventListener('pointermove',e=>{
   const [x,y]=local(e);
   if(ptr.on<1 || ptr.x<-999){ ptr.x=x; ptr.y=y; }
   ptr.tx=x; ptr.ty=y; ptr.on=1;
-  if(ptr.lx!=null){ ptr.acc+=Math.hypot(x-ptr.lx,y-ptr.ly); if(ptr.acc>120){ ptr.acc=0; addRipple(ptr.x,ptr.y,.5); } }
+  if(ptr.lx!=null){ ptr.acc+=Math.hypot(x-ptr.lx,y-ptr.ly); if(ptr.acc>200){ ptr.acc=0; addRipple(ptr.x,ptr.y,.22); } }
   ptr.lx=x; ptr.ly=y;
 },{passive:true});
-window.addEventListener('pointerdown',e=>{ const [x,y]=local(e); ptr.tx=ptr.x=x; ptr.ty=ptr.y=y; ptr.on=1; addRipple(x,y,1); },{passive:true});
+window.addEventListener('pointerdown',e=>{ const [x,y]=local(e); ptr.tx=ptr.x=x; ptr.ty=ptr.y=y; ptr.on=1; addRipple(x,y,.4); },{passive:true});
 const off=()=>{ ptr.on=0; ptr.lx=null; };
 window.addEventListener('pointerup',e=>{ if(e.pointerType!=='mouse') off(); },{passive:true});
 window.addEventListener('pointercancel',off,{passive:true});
@@ -182,11 +182,11 @@ function draw(t,dt){
   const sig=(W<640?70:96)*dpr, s2=2*sig*sig, reach=sig*3;
 
   // when nobody is touching it, a small ripple now and then from somewhere on the logo
-  if(pres<.05 && t-lastAuto>5.5){ lastAuto=t; addRipple((L.x+L.w*(.15+.7*Math.random()))/dpr,(L.y+L.h*(.3+.4*Math.random()))/dpr,.45); }
+  if(pres<.05 && t-lastAuto>7){ lastAuto=t; addRipple((L.x+L.w*(.15+.7*Math.random()))/dpr,(L.y+L.h*(.3+.4*Math.random()))/dpr,.18); }
   const rp=[];
-  for(let j=ripples.length-1;j>=0;j--){ const R=ripples[j], age=t-R.t, life=1.7;
+  for(let j=ripples.length-1;j>=0;j--){ const R=ripples[j], age=t-R.t, life=1.1;
     if(age<0||age>life){ if(age>life) ripples.splice(j,1); continue; }
-    const f=1-age/life; rp.push({x:R.x,y:R.y,r:age*400*dpr,w:(18+24*age)*dpr,a:R.str*f*f}); }
+    const f=1-age/life; rp.push({x:R.x,y:R.y,r:age*170*dpr,w:(8+10*age)*dpr,a:R.str*f*f*f}); }
   const nR=rp.length;
 
   // the light band that sweeps across the logo every 8 s
@@ -204,8 +204,8 @@ function draw(t,dt){
 
     // where the thread runs through this cell: a slow undulation, a lens that lifts the threads under the pointer, ripples
     const wave=Math.sin(a*.0045*inv+wv+1.6*Math.sin(b*.003*inv-wv2));
-    let off=th*.8*wave+rOff*th*1.3;
-    if(e>.004){ off+=(b-pb)*.42*e + Math.sin(Math.sqrt(dx*dx+dy*dy)*.05*inv-t*4.5)*th*.55*e; }
+    let off=th*.8*wave+rOff*th*.5;
+    if(e>.004){ off+=(b-pb)*.42*e + Math.sin(Math.sqrt(dx*dx+dy*dy)*.05*inv-t*4.5)*th*.22*e; }
     const q=(b-off)/th, k=Math.round(q), s=Math.min(SUB-1,Math.max(0,Math.floor((k-q+.5)*SUB)));
     const c=CC[i], r=CR[i], seg=hsh(k*7919+(((c+k*5)/7)|0));
     const mk=MK[i], wd=WD[i], m=mk>wd?mk:wd;
@@ -213,18 +213,18 @@ function draw(t,dt){
     const gl=hsh(k*977+c*31+((tg+HH[i]*9)|0)*17);
     if(m>.3){ // the logo
       const lx=LX[i], ly=LY[i], isMark=mk>=wd;
-      I=c01(.4+.32*seg+.06*wave+.45*e+.4*ring);
+      I=c01(.4+.32*seg+.06*wave+.45*e+.16*ring);
       col= isMark? mix(P.mark.d,P.mark.l,c01(lx*.55+seg*.35)) : mix(P.word.d,P.word.l,c01(seg*.55+.15*wave));
-      let ir=(isMark?.1:.03)+.7*e+.35*ring;
+      let ir=(isMark?.1:.03)+.7*e+.15*ring;
       if(scanU<5){ const dd=lx+ly*.22-scanU; if(dd>-.25&&dd<.25){ const core=Math.exp(-(dd/.05)*(dd/.05)); I=c01(I+.35*core); ir+=.45*core; if(core>.25) col=mix(col,[255,255,255],.45*core); } }
       if(ir>.02) col=mix(col,iris(c*.03+k*.07+t*.05,P),c01(ir));
       if(gl>.993-.03*e){ glint=true; col=mix(col,[255,255,255],.85); }
     } else {  // the faint field around it
       if(seg<.5 && e<.12 && ring<.12) continue;
-      I=c01((.1+.2*seg+.07*wave)*VG[i]+.55*e+.42*ring);
+      I=c01((.1+.2*seg+.07*wave)*VG[i]+.55*e+.2*ring);
       if(I<.06) continue;
       col=mix(P.field[0],P.field[1],c01(.5+.5*wave));
-      const ir=.75*e+.45*ring; if(ir>.02) col=mix(col,mix(iris(c*.03+k*.07+t*.05,P),P.mark.d,P.hoverInk),c01(ir));
+      const ir=.75*e+.2*ring; if(ir>.02) col=mix(col,mix(iris(c*.03+k*.07+t*.05,P),P.mark.d,P.hoverInk),c01(ir));
       if(e>.15 && gl>.985){ glint=true; col=mix(col,[255,255,255],.85); }
     }
     const o=(r*cols+c)*4, br=.74+.5*I;
