@@ -4,6 +4,7 @@ WYC Capital is a quantitative fund that trades volatility. This repo is its publ
 
 ## What exists
 - **Home page** (`index.html`, `style.css`, `weave.js`): one centred logo, three links (Contact, Investor Portal, Privacy), copyright. Contact opens an email to harrisonh@wyccapital.com. Layout follows dragoneer.com: quiet, nothing else on the page.
+- **Investor Portal** (`investor-portal/`): sign-in page with username and password. Calm still linear gradient in the site colours, still logo, Day/Night switch; no texture or glitch. No accounts exist yet: the form sends and stores nothing and says online access is not open yet.
 - **Logo**: the real WYC logo (`assets/wyc-logo-source.jpg`), traced into a two-colour mask (`assets/logo-mask.js`: purple mark, black words) so the code can redraw it as texture.
 
 ## Look

@@ -2,11 +2,9 @@
 
 ## Being built
 - Home page on wycpartner.com: hosting live on GitHub Pages; waiting on GoDaddy DNS change, then HTTPS.
-- Investor Portal sign-in page: Preview ready (branch `portal`). Waiting on founder's OK to go live.
 
 ## To-dos (founder)
 - Reconnect Claude in Chrome, or change the GoDaddy DNS records yourself. Why: wycpartner.com still shows GoDaddy's parked page. Next: Claude turns on HTTPS and checks the live site.
-- Look at the Investor Portal preview. Why: new page, only checked by screenshots. Next: put it live.
 - Decide what the Privacy link does. Why: it goes nowhere on the live site.
 
 ## Backlog
@@ -26,3 +24,4 @@
 | Night: white logo words; background threads and dots removed (logo only is woven) | 2026-12-09 |
 | Day words woven from black threads, like the white night words | 2026-12-10 |
 | Hosting: public GitHub repo wyc-website, GitHub Pages deploy on every push to main | 2026-12-10 |
+| Investor Portal sign-in page live at /investor-portal/ (front only, no accounts yet) | 2026-12-10 |
