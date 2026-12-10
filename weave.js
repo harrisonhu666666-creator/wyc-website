@@ -1,9 +1,8 @@
 /* WYC Capital: the woven-thread texture.
    The whole screen is a fabric of thin text glyphs ( · - ~ = ≈ ≡ ) laid in rows tilted up-right, the same
    technique as the Duijie globe. Inside the logo the threads are bright (purple mark, ink words); outside
-   they are faint and slowly undulate like a volatility surface. Moving the pointer lifts and bends the
-   threads under it like scales (a soft lens), leaves a fading glow and sends out ripples; a click sends a
-   bigger one. A light band sweeps across the logo every few seconds.
+   they are faint and slowly undulate like a volatility surface. The pointer gently lifts and brightens the
+   few threads right under it, nothing more. A light band sweeps across the logo every few seconds.
    Plain canvas, no libraries. A pre-rendered glyph atlas keeps it fast. Reduced motion draws one still frame. */
 (function(){
 'use strict';
@@ -30,7 +29,7 @@ const THEMES={
     mark:{d:[78,18,250], l:[150,112,255]},                    // logo mark threads
     word:{d:[22,14,44], l:[70,52,120]},                       // logo words threads
     under:{markL:[62,0,214], markR:[86,10,255], word:[12,8,26]}, under_a:.92,
-    iris:{pink:[255,160,220], lav:[196,176,255], ice:[170,222,255]}, hoverInk:.45, // on light, the hover glow leans purple so it shows
+    iris:{pink:[255,160,220], lav:[196,176,255], ice:[170,222,255]}
   },
   dark:{
     bg:[[0,'#0C0820'],[.55,'#07040F'],[1,'#030208']],
@@ -40,7 +39,7 @@ const THEMES={
     mark:{d:[104,56,255], l:[196,176,255]},
     word:{d:[196,190,228], l:[255,255,255]},
     under:{markL:[52,10,176], markR:[70,20,220], word:[150,144,188]}, under_a:.85,
-    iris:{pink:[255,150,215], lav:[186,164,255], ice:[150,215,255]}, hoverInk:0,
+    iris:{pink:[255,150,215], lav:[186,164,255], ice:[150,215,255]},
   },
 };
 const iris=(x,P)=>{ const f=((x%1)+1)%1*3, i=f|0, u=f-i, cs=[P.iris.pink,P.iris.lav,P.iris.ice]; return mix(cs[i],cs[(i+1)%3],u*u*(3-2*u)); };
@@ -66,7 +65,7 @@ const stacked=()=> !!(window.matchMedia && matchMedia('(max-width:640px)').match
 let TH=THEMES.light, W=0,H=0,dpr=1,w=0,h=0,tw=0,th=0,cols=0,rows=0,gx0=0,gy0=0,cx=0,cy=0,ex=0,ey=0;
 let atlas=null, colCv=null, colX=null, colImg=null, under=null, L={x:0,y:0,w:1,h:1};
 let N=0, CC,CR,AV,BV,SX,SY,MK,WD,LX,LY,VG,HH,E;
-let imgReady=false, raf=0, alive=true, t0=performance.now(), lastNow=0, lastAuto=0;
+let imgReady=false, raf=0, alive=true, t0=performance.now(), lastNow=0;
 
 const img=new Image();
 img.onload=()=>{ imgReady=true; layout(); start(); };
@@ -150,20 +149,15 @@ function paintBg(){
   for(let y=gys/2;y<h;y+=gys) for(let x=gxs/2;x<w;x+=gxs) bg.fillRect(x-dpr/2,y-dpr/2,dpr,dpr);
 }
 
-/* ---------- pointer: smoothed position, presence, ripples ---------- */
-const ptr={tx:-9999,ty:-9999,x:-9999,y:-9999,on:0,pres:0,lx:null,ly:null,acc:0};
-const ripples=[];
+/* ---------- pointer: smoothed position and presence ---------- */
+const ptr={tx:-9999,ty:-9999,x:-9999,y:-9999,on:0,pres:0};
 function local(e){ const r=host.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; }
-function addRipple(x,y,str){ ripples.push({x:x*dpr,y:y*dpr,t:(performance.now()-t0)/1000,str}); if(ripples.length>10) ripples.shift(); }
 window.addEventListener('pointermove',e=>{
   const [x,y]=local(e);
   if(ptr.on<1 || ptr.x<-999){ ptr.x=x; ptr.y=y; }
   ptr.tx=x; ptr.ty=y; ptr.on=1;
-  if(ptr.lx!=null){ ptr.acc+=Math.hypot(x-ptr.lx,y-ptr.ly); if(ptr.acc>200){ ptr.acc=0; addRipple(ptr.x,ptr.y,.22); } }
-  ptr.lx=x; ptr.ly=y;
 },{passive:true});
-window.addEventListener('pointerdown',e=>{ const [x,y]=local(e); ptr.tx=ptr.x=x; ptr.ty=ptr.y=y; ptr.on=1; addRipple(x,y,.4); },{passive:true});
-const off=()=>{ ptr.on=0; ptr.lx=null; };
+const off=()=>{ ptr.on=0; };
 window.addEventListener('pointerup',e=>{ if(e.pointerType!=='mouse') off(); },{passive:true});
 window.addEventListener('pointercancel',off,{passive:true});
 document.addEventListener('mouseleave',off); window.addEventListener('blur',off);
@@ -179,33 +173,22 @@ function draw(t,dt){
   const kp=1-Math.exp(-dt*9); ptr.x+=(ptr.tx-ptr.x)*kp; ptr.y+=(ptr.ty-ptr.y)*kp;
   ptr.pres+=(ptr.on-ptr.pres)*(1-Math.exp(-dt*(ptr.on?5:1.6)));
   const pX=ptr.x*dpr, pY=ptr.y*dpr, pb=(pX-cx)*sA+(pY-cy)*cA, pres=ptr.pres;
-  const sig=(W<640?70:96)*dpr, s2=2*sig*sig, reach=sig*3;
-
-  // when nobody is touching it, a small ripple now and then from somewhere on the logo
-  if(pres<.05 && t-lastAuto>7){ lastAuto=t; addRipple((L.x+L.w*(.15+.7*Math.random()))/dpr,(L.y+L.h*(.3+.4*Math.random()))/dpr,.18); }
-  const rp=[];
-  for(let j=ripples.length-1;j>=0;j--){ const R=ripples[j], age=t-R.t, life=1.1;
-    if(age<0||age>life){ if(age>life) ripples.splice(j,1); continue; }
-    const f=1-age/life; rp.push({x:R.x,y:R.y,r:age*170*dpr,w:(8+10*age)*dpr,a:R.str*f*f*f}); }
-  const nR=rp.length;
+  const sig=(W<640?30:40)*dpr, s2=2*sig*sig, reach=sig*3;  // small: about the size of a fingertip
 
   // the light band that sweeps across the logo every 8 s
   const sp=(t%8)/8, scanU=sp<.5? -.3+1.6*ease(sp/.5) : 9;
 
-  const kUp=1-Math.exp(-dt*7), kDn=1-Math.exp(-dt*1.8), tg=Math.floor(t*2.4), wv=t*.45, wv2=t*.21, inv=1/dpr, NLm=NL-1;
+  const kUp=1-Math.exp(-dt*7), kDn=1-Math.exp(-dt*3), tg=Math.floor(t*2.4), wv=t*.45, wv2=t*.21, inv=1/dpr, NLm=NL-1;
   for(let i=0;i<N;i++){
     const sx=SX[i], sy=SY[i], a=AV[i], b=BV[i], dx=sx-pX, dy=sy-pY;
-    // hover energy: rises quickly under the pointer, fades slowly once it leaves (a soft trail)
+    // hover: a small soft spot that follows the pointer and fades out quickly behind it
     let tgt=0; if(pres>.003 && dx<reach && dx>-reach && dy<reach && dy>-reach) tgt=pres*Math.exp(-(dx*dx+dy*dy)/s2);
     let e=E[i]; e+=(tgt-e)*(tgt>e?kUp:kDn); E[i]=e;
-    let ring=0, rOff=0;
-    for(let j=0;j<nR;j++){ const R=rp[j], rx=sx-R.x, ry=sy-R.y, lim=R.r+R.w*3; if(rx>lim||rx<-lim||ry>lim||ry<-lim) continue;
-      const z=(Math.sqrt(rx*rx+ry*ry)-R.r)/R.w; if(z>-3&&z<3){ const g=Math.exp(-z*z)*R.a; ring+=g; rOff+=g*Math.sin(z*1.7); } }
 
-    // where the thread runs through this cell: a slow undulation, a lens that lifts the threads under the pointer, ripples
+    // where the thread runs through this cell: a slow undulation, and a gentle lift of the threads under the pointer
     const wave=Math.sin(a*.0045*inv+wv+1.6*Math.sin(b*.003*inv-wv2));
-    let off=th*.8*wave+rOff*th*.5;
-    if(e>.004){ off+=(b-pb)*.42*e + Math.sin(Math.sqrt(dx*dx+dy*dy)*.05*inv-t*4.5)*th*.22*e; }
+    let off=th*.8*wave;
+    if(e>.004) off+=(b-pb)*.22*e;
     const q=(b-off)/th, k=Math.round(q), s=Math.min(SUB-1,Math.max(0,Math.floor((k-q+.5)*SUB)));
     const c=CC[i], r=CR[i], seg=hsh(k*7919+(((c+k*5)/7)|0));
     const mk=MK[i], wd=WD[i], m=mk>wd?mk:wd;
@@ -213,19 +196,17 @@ function draw(t,dt){
     const gl=hsh(k*977+c*31+((tg+HH[i]*9)|0)*17);
     if(m>.3){ // the logo
       const lx=LX[i], ly=LY[i], isMark=mk>=wd;
-      I=c01(.4+.32*seg+.06*wave+.45*e+.16*ring);
+      I=c01(.4+.32*seg+.06*wave+.15*e);
       col= isMark? mix(P.mark.d,P.mark.l,c01(lx*.55+seg*.35)) : mix(P.word.d,P.word.l,c01(seg*.55+.15*wave));
-      let ir=(isMark?.1:.03)+.7*e+.15*ring;
+      let ir=isMark?.1:.03;
       if(scanU<5){ const dd=lx+ly*.22-scanU; if(dd>-.25&&dd<.25){ const core=Math.exp(-(dd/.05)*(dd/.05)); I=c01(I+.35*core); ir+=.45*core; if(core>.25) col=mix(col,[255,255,255],.45*core); } }
       if(ir>.02) col=mix(col,iris(c*.03+k*.07+t*.05,P),c01(ir));
-      if(gl>.993-.03*e){ glint=true; col=mix(col,[255,255,255],.85); }
+      if(gl>.993){ glint=true; col=mix(col,[255,255,255],.85); }
     } else {  // the faint field around it
-      if(seg<.5 && e<.12 && ring<.12) continue;
-      I=c01((.1+.2*seg+.07*wave)*VG[i]+.55*e+.2*ring);
+      if(seg<.5 && e<.2) continue;
+      I=c01((.1+.2*seg+.07*wave)*VG[i]+.2*e);
       if(I<.06) continue;
-      col=mix(P.field[0],P.field[1],c01(.5+.5*wave));
-      const ir=.75*e+.2*ring; if(ir>.02) col=mix(col,mix(iris(c*.03+k*.07+t*.05,P),P.mark.d,P.hoverInk),c01(ir));
-      if(e>.15 && gl>.985){ glint=true; col=mix(col,[255,255,255],.85); }
+      col=mix(P.field[0],P.field[1],c01(.5+.5*wave+.3*e));
     }
     const o=(r*cols+c)*4, br=.74+.5*I;
     D[o]=Math.min(255,col[0]*br); D[o+1]=Math.min(255,col[1]*br); D[o+2]=Math.min(255,col[2]*br); D[o+3]=255;
