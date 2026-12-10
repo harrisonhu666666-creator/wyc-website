@@ -8,7 +8,7 @@ WYC Capital is a quantitative fund that trades volatility. This repo is its publ
 
 ## Look
 - **Background**: only a rich colour gradient with soft film grain, in both themes (day: white, violet, pink, periwinkle; night: deep violet, indigo, magenta). No threads, dots or other pattern.
-- **The logo** is woven (same technique as the Duijie globe): thin text glyphs `· - ~ = ≈ ≡` on a fine, compact grid tilted up-right, light threads over a darker groove, slowly undulating. Day: purple mark, black words. Night: purple mark, white words.
+- **The logo** is woven (same technique as the Duijie globe): thin text glyphs `· - ~ = ≈ ≡` on a fine, compact grid tilted up-right, light threads over a darker groove, slowly undulating. Day: purple mark, black words woven from black threads. Night: purple mark, white words woven from white threads. The word threads run slightly past the letter edges, so the letters look built from the weave.
 - **Glitch (hacker style), on the logo only**: on every page load the logo decodes from random characters into the woven logo, with sliced bands and a cyan/magenta colour split (about 1.5 s). Nothing around the logo moves. After that, a short glitch burst every 8–16 s, and one when switching Day/Night.
 - **Hover**: a tiny spot (about 20 px) follows the pointer over the logo; the threads under it lift and brighten slightly. Nothing else.
 - **Theme by time of day** (visitor's local time): light 7:00–18:59, dark otherwise. A small **Day / Night** switch (top-right, under the local time) lets visitors pick; the pick lasts for that visit, and the next visit follows the clock again. `?theme=light` / `?theme=dark` forces one for checking.

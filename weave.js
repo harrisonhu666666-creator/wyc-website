@@ -27,7 +27,7 @@ const THEMES={
     bg:[[0,'#F6EFFF'],[.5,'#E8DBFD'],[1,'#DACAF9']],
     nebula:[[.12,.12,'rgba(255,255,255,.85)'],[.88,.16,'rgba(150,110,255,.45)'],[.78,.92,'rgba(255,150,215,.40)'],[.1,.9,'rgba(130,170,255,.42)'],[.5,.5,'rgba(200,170,255,.22)']],
     mark:{a:[124,86,255], b:[156,126,255], hi:[220,210,255]},     // logo threads: gradient left -> right, and the bright tone
-    word:{a:[64,50,112], b:[100,84,166], hi:[168,154,226]},
+    word:{a:[22,18,36], b:[32,27,50], hi:[58,52,84]},   // black words, black threads (mirror of the white night words)
     under:{markL:[44,0,170], markR:[62,8,208], word:[12,8,24]}, under_a:.96,   // the groove colour under the threads
     cyan:'rgba(0,196,255,1)', magenta:'rgba(255,30,170,1)',
   },
