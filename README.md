@@ -25,6 +25,12 @@ WYC Capital is a quantitative fund that trades volatility. This repo is its publ
 - Glitch: on every load, plus a short burst every 8–16 s and on Day/Night switch.
 - Theme defaults to the visitor's local time; they can switch, and the next visit follows their clock again.
 
+## Hosting
+- Live at wycpartner.com (www redirects), hosted free on GitHub Pages from the public repo `harrisonhu666666-creator/wyc-website`. Every push to `main` deploys; only the site files are served.
+- Founder decision: the code repo stays public (free). It must never hold anything private.
+- Investor accounts and data never go in this repo or the website code. A real sign-in needs a separate private service (decision pending).
+- DNS at GoDaddy: four A records `@` → GitHub Pages IPs, CNAME `www` → `harrisonhu666666-creator.github.io`.
+
 ## Run locally
 `python3 -m http.server 4317` in this folder, then open http://127.0.0.1:4317 (or open `index.html` directly).
 

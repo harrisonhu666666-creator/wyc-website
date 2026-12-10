@@ -1,10 +1,10 @@
 # WYC · Plan · Build
 
 ## Being built
-- Home page on wycpartner.com: hosting live on GitHub Pages; waiting on GoDaddy DNS change, then HTTPS.
+- wycpartner.com: DNS pointed 2026-12-10; waiting on GitHub's HTTPS certificate (up to ~1 hour).
 
 ## To-dos (founder)
-- Reconnect Claude in Chrome, or change the GoDaddy DNS records yourself. Why: wycpartner.com still shows GoDaddy's parked page. Next: Claude turns on HTTPS and checks the live site.
+- Decide how real investor sign-in will work (fund administrator's portal vs our own private service). Why: the portal page is a front only. Next: Claude researches options and costs.
 - Decide what the Privacy link does. Why: it goes nowhere on the live site.
 
 ## Backlog
@@ -25,3 +25,4 @@
 | Day words woven from black threads, like the white night words | 2026-12-10 |
 | Hosting: public GitHub repo wyc-website, GitHub Pages deploy on every push to main | 2026-12-10 |
 | Investor Portal sign-in page live at /investor-portal/ (front only, no accounts yet) | 2026-12-10 |
+| GoDaddy DNS pointed at GitHub Pages (4 A records + www) | 2026-12-10 |
