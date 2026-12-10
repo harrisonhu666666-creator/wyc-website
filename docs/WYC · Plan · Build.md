@@ -20,3 +20,4 @@
 | Hover made small and quiet (no ripples, sparkles or colours) | 2026-12-09 |
 | Day / Night switch, top-right | 2026-12-09 |
 | Glitch intro + bursts, compact globe-style logo, no glow, tiny mouse spot | 2026-12-09 |
+| No shine/glints/light sweep; glitch on the logo only; richer page gradient | 2026-12-09 |
