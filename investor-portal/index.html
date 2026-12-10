@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Investor Portal · WYC Capital</title>
+<meta name="robots" content="noindex">
+<script>
+  /* Same theme rule as the home page: visitor's local time (light 7:00–18:59), the Day/Night pick for this visit, or ?theme= */
+  (function(){ var q=null, s=null; try{ q=new URLSearchParams(location.search).get('theme'); }catch(e){} try{ s=sessionStorage.getItem('wyc-theme'); }catch(e){}
+    var h=new Date().getHours(), ok=function(v){ return v==='light'||v==='dark'; };
+    document.documentElement.setAttribute('data-theme', ok(q)? q : ok(s)? s : (h>=7&&h<19?'light':'dark')); })();
+</script>
+<link rel="stylesheet" href="portal.css">
+</head>
+<body>
+<main class="page">
+  <a class="back" href="/">&larr; WYC Capital</a>
+  <div class="session" role="group" aria-label="Day or night session">
+    <button type="button" data-set="light" aria-pressed="false">Day</button>
+    <button type="button" data-set="dark" aria-pressed="false">Night</button>
+  </div>
+
+  <section class="panel" aria-labelledby="title">
+    <a href="/" class="logo" aria-label="WYC Capital home"><canvas id="logo" aria-hidden="true"></canvas></a>
+    <h1 id="title">Investor Portal</h1>
+    <p class="sub">Sign in to view your statements and reports.</p>
+
+    <form id="signin" novalidate>
+      <label class="field">
+        <span>Username</span>
+        <input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit" class="go">Sign in</button>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    </form>
+
+    <p class="help">Need access? <a href="mailto:harrisonh@wyccapital.com">harrisonh@wyccapital.com</a></p>
+  </section>
+
+  <footer class="foot">&copy; <span id="year">2026</span> WYC Capital</footer>
+</main>
+<script src="../assets/logo-mask.js"></script>
+<script src="portal.js"></script>
+</body>
+</html>

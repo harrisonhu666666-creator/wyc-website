@@ -1,0 +1,53 @@
+/* Investor Portal: same colours as the home page, but calm: a still linear gradient, no texture, no glitch. */
+:root{
+  --ink:#0E0A1A; --ink-2:rgba(14,10,26,.68); --ink-3:rgba(14,10,26,.44);
+  --accent:#5200FF; --accent-ink:#fff; --line:rgba(46,20,120,.22); --line-on:#5200FF;
+  --chip:rgba(255,255,255,.35); --chip-on:rgba(255,255,255,.9); --hud:rgba(46,20,120,.5);
+  --bg:linear-gradient(155deg,#F6EFFF 0%,#E8DBFD 45%,#DACAF9 75%,#E9C9F2 100%);
+}
+:root[data-theme="dark"]{
+  --ink:#F2EFFF; --ink-2:rgba(236,232,255,.72); --ink-3:rgba(236,232,255,.42);
+  --accent:#7B52FF; --accent-ink:#fff; --line:rgba(180,165,255,.24); --line-on:#9C7DFF;
+  --chip:rgba(12,8,30,.35); --chip-on:rgba(140,104,255,.3); --hud:rgba(180,165,255,.5);
+  --bg:linear-gradient(155deg,#1A0C46 0%,#0E0730 40%,#07041A 75%,#14072A 100%);
+}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--bg) fixed;color:var(--ink)}
+body{margin:0;min-height:100vh;min-height:100svh;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",Inter,Arial,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+
+.page{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:84px 20px 40px}
+
+.back{position:absolute;left:24px;top:22px;color:var(--ink-3);text-decoration:none;font-size:14px;transition:color .3s ease}
+.back:hover,.back:focus-visible{color:var(--ink)}
+
+.session{position:absolute;right:22px;top:18px;display:inline-flex;padding:2px;border-radius:999px;border:1px solid var(--line);background:var(--chip);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.session button{font:500 9px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--hud);background:transparent;border:0;margin:0;padding:6px 11px;border-radius:999px;cursor:pointer;transition:background .4s ease,color .4s ease}
+.session button:hover{color:var(--ink)}
+.session button[aria-pressed="true"]{background:var(--chip-on);color:var(--ink)}
+
+.panel{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.logo{display:block;width:220px;margin-bottom:44px}
+.logo canvas{width:100%;height:auto;aspect-ratio:765/150;display:block}
+h1{margin:0;font-size:26px;font-weight:500;letter-spacing:-.005em}
+.sub{margin:10px 0 36px;font-size:15px;color:var(--ink-2)}
+
+form{width:100%;display:flex;flex-direction:column;gap:22px;text-align:left}
+.field{display:flex;flex-direction:column;gap:6px}
+.field span{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.field input{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0 9px;outline:none;transition:border-color .35s ease}
+.field input:focus{border-bottom-color:var(--line-on)}
+.go{margin-top:12px;font:inherit;font-size:15px;font-weight:500;letter-spacing:.01em;color:var(--accent-ink);background:var(--accent);border:0;border-radius:999px;padding:13px 20px;cursor:pointer;transition:opacity .3s ease}
+.go:hover{opacity:.9}
+.go:focus-visible,.session button:focus-visible,.back:focus-visible,.help a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.msg{min-height:1.4em;margin:0;font-size:14px;color:var(--ink-2);text-align:center}
+
+.help{margin:34px 0 0;font-size:14px;color:var(--ink-3)}
+.help a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--line);transition:color .3s ease,border-color .3s ease}
+.help a:hover{color:var(--ink);border-bottom-color:var(--accent)}
+
+.foot{margin-top:72px;font-size:13px;color:var(--ink-3)}
+
+/* theme switch: everything cross-fades */
+html,body,.back,.field input,.go,.help,.foot,h1,.sub{transition:background .6s ease,color .6s ease,border-color .6s ease}
+@media (max-width:640px){ .back{left:16px;top:18px} .session{right:14px;top:14px} .session button{padding:8px 12px} .logo{width:180px;margin-bottom:36px} }
+@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
