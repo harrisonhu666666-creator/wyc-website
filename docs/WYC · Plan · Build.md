@@ -22,4 +22,3 @@
 | Glitch intro + bursts, compact globe-style logo, no glow, tiny mouse spot | 2026-12-09 |
 | No shine/glints/light sweep; glitch on the logo only; richer page gradient | 2026-12-09 |
 | Night: white logo words; background threads and dots removed (logo only is woven) | 2026-12-09 |
-| Logo tone-on-tone: mark and black words look built from the weave, no lighter threads on top | 2026-12-09 |

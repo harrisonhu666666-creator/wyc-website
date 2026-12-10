@@ -1,7 +1,7 @@
 /* WYC Capital: the woven-thread texture, with a glitch.
    The logo is woven from thin text glyphs ( · - ~ = ≈ ≡ ) laid in rows tilted up-right, the same
    technique as the Duijie globe, on a fine, compact grid: dense light
-   tone-on-tone threads (a slightly darker shade of the shape's own colour), so the shape looks built from the weave. No shine, sheen or glints. The rest of the page
+   threads over a darker groove, coloured from a gradient. No shine, sheen or glints. The rest of the page
    is only a soft colour gradient with film grain: no threads, no dots.
    Glitch (on the logo only): on every page load the logo decodes from random characters (sliced, colour-split)
    into the woven logo; after that a short glitch burst now and then, and one when switching Day/Night.
@@ -26,19 +26,17 @@ const THEMES={
   light:{
     bg:[[0,'#F6EFFF'],[.5,'#E8DBFD'],[1,'#DACAF9']],
     nebula:[[.12,.12,'rgba(255,255,255,.85)'],[.88,.16,'rgba(150,110,255,.45)'],[.78,.92,'rgba(255,150,215,.40)'],[.1,.9,'rgba(130,170,255,.42)'],[.5,.5,'rgba(200,170,255,.22)']],
-    // logo: tone-on-tone. The base is the shape's own colour; its threads are a slightly darker shade of it,
-    // so the letters look built from the weave, not covered by it. br = how much thread brightness varies.
-    mark:{a:[60,22,196], b:[72,34,214], hi:[84,48,226], br:[.97,.06]},
-    word:{a:[14,11,24], b:[18,15,30], hi:[26,22,40], br:[.97,.06]},
-    under:{markL:[84,46,238], markR:[100,62,250], word:[46,40,64]}, under_a:1,
+    mark:{a:[124,86,255], b:[156,126,255], hi:[220,210,255]},     // logo threads: gradient left -> right, and the bright tone
+    word:{a:[64,50,112], b:[100,84,166], hi:[168,154,226]},
+    under:{markL:[44,0,170], markR:[62,8,208], word:[12,8,24]}, under_a:.96,   // the groove colour under the threads
     cyan:'rgba(0,196,255,1)', magenta:'rgba(255,30,170,1)',
   },
   dark:{
     bg:[[0,'#140A36'],[.5,'#0B0624'],[1,'#05030F']],
     nebula:[[.16,.12,'rgba(96,20,255,.40)'],[.9,.2,'rgba(70,90,255,.26)'],[.75,.95,'rgba(200,60,220,.22)'],[.08,.88,'rgba(40,80,230,.24)'],[.5,.5,'rgba(110,60,240,.12)']],
-    mark:{a:[66,30,200], b:[80,44,220], hi:[94,60,232], br:[.97,.06]},
-    word:{a:[206,202,240], b:[232,230,252], hi:[255,255,255], br:[.74,.5]},   // white words, faint lavender threads (founder approved)
-    under:{markL:[96,58,240], markR:[114,78,252], word:[246,245,255]}, under_a:.95,
+    mark:{a:[122,82,255], b:[168,142,255], hi:[232,222,255]},
+    word:{a:[206,202,240], b:[232,230,252], hi:[255,255,255]},   // white words, faint lavender threads
+    under:{markL:[56,22,178], markR:[74,36,214], word:[246,245,255]}, under_a:.95,
     cyan:'rgba(0,210,255,1)', magenta:'rgba(255,40,180,1)',
   },
 };
@@ -205,16 +203,16 @@ function drawLayer(ctx, Ly, F){
     let off=th*.8*wave; if(e>.004) off+=(b-pb)*.2*e;
     const q=(b-off)/th, k=Math.round(q), s=Math.min(SUB-1,Math.max(0,Math.floor((k-q+.5)*SUB)));
     const c=CC[i], r=CR[i], seg=hsh(k*7919+(((c+k*5)/7)|0)), lx=LX[i], ly=LY[i];
-    let I, col, glyph=-1, B;   // glyph >= 0 means a glitch character instead of a thread
+    let I, col, glyph=-1;   // glyph >= 0 means a glitch character instead of a thread
     { // the logo, made of a compact fabric
       if(intro){ const rv=RV[i]; if(t<rv-.24) continue; if(t<rv) glyph=(hsh(i*13+gs)*GC.length)|0; }
       if(glyph<0 && G>.02 && hsh(i*7+gs*131)<G*.1) glyph=(hsh(i*29+gs)*GC.length)|0;
-      const mk=MK[i], wd=WD[i], isMark=mk>=wd, T=isMark?P.mark:P.word; B=T.br;
+      const mk=MK[i], wd=WD[i], isMark=mk>=wd, T=isMark?P.mark:P.word;
       I=c01(.5+.42*seg+.08*wave+.15*e);
       col=mix(mix(T.a,T.b,c01(lx*.85+(seg-.5)*.3)),T.hi,c01((seg-.55)*1.4+.3*e));
       if(glyph>=0){ I=.55+.45*hsh(i+gs); const z=hsh(i*3+gs); if(z>.9) col=[0,200,255]; else if(z>.8) col=[255,40,180]; }
     }
-    const o=(r*cols+c)*4, br=glyph>=0? 1 : B[0]+B[1]*I;
+    const o=(r*cols+c)*4, br=glyph>=0? 1 : .74+.5*I;
     D[o]=Math.min(255,col[0]*br); D[o+1]=Math.min(255,col[1]*br); D[o+2]=Math.min(255,col[2]*br); D[o+3]=255;
     const lv=Math.round(I*NLm);
     if(glyph>=0) ctx.drawImage(gatlas,glyph*tw,lv*th,tw,th,gx0+c*tw,gy0+r*th,tw,th);
