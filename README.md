@@ -22,6 +22,7 @@ WYC Capital is a quantitative fund that trades volatility. This repo is its publ
 - Only the logo is woven; the rest of the page stays a clean gradient.
 - Night mode: logo words are white.
 - Glitch: on every load, plus a short burst every 8–16 s and on Day/Night switch.
+- Theme defaults to the visitor's local time; they can switch, and the next visit follows their clock again.
 
 ## Run locally
 `python3 -m http.server 4317` in this folder, then open http://127.0.0.1:4317 (or open `index.html` directly).
