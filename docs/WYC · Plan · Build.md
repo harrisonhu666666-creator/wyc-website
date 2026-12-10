@@ -26,3 +26,4 @@
 | Hosting: public GitHub repo wyc-website, GitHub Pages deploy on every push to main | 2026-12-10 |
 | Investor Portal sign-in page live at /investor-portal/ (front only, no accounts yet) | 2026-12-10 |
 | GoDaddy DNS pointed at GitHub Pages (4 A records + www) | 2026-12-10 |
+| SEO and sharing: title, description, share card, schema, favicon, robots, sitemap, 404 | 2026-12-10 |

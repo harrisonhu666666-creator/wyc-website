@@ -7,6 +7,8 @@ WYC Capital is a quantitative fund that trades volatility. This repo is its publ
 - **Investor Portal** (`investor-portal/`): sign-in page with username and password. Calm still linear gradient in the site colours, still logo, Day/Night switch; no texture or glitch. No accounts exist yet: the form sends and stores nothing and says online access is not open yet.
 - **Logo**: the real WYC logo (`assets/wyc-logo-source.jpg`), traced into a two-colour mask (`assets/logo-mask.js`: purple mark, black words) so the code can redraw it as texture.
 
+- **Search and sharing**: title "WYC Capital | Quantitative Volatility Fund", description, canonical, share card (`assets/og-image.png`) for links in iMessage, LinkedIn, X; Organization schema; favicon and phone icon; `robots.txt` (portal hidden from search), `sitemap.xml`, and a quiet 404 page.
+
 ## Look
 - **Background**: only a rich colour gradient with soft film grain, in both themes (day: white, violet, pink, periwinkle; night: deep violet, indigo, magenta). No threads, dots or other pattern.
 - **The logo** is woven (same technique as the Duijie globe): thin text glyphs `· - ~ = ≈ ≡` on a fine, compact grid tilted up-right, light threads over a darker groove, slowly undulating. Day: purple mark, black words woven from black threads. Night: purple mark, white words woven from white threads. The word threads run slightly past the letter edges, so the letters look built from the weave.

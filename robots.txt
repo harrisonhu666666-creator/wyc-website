@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /investor-portal/
+Sitemap: https://wycpartner.com/sitemap.xml
