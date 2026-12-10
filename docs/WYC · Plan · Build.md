@@ -21,3 +21,4 @@
 | Day / Night switch, top-right | 2026-12-09 |
 | Glitch intro + bursts, compact globe-style logo, no glow, tiny mouse spot | 2026-12-09 |
 | No shine/glints/light sweep; glitch on the logo only; richer page gradient | 2026-12-09 |
+| Night: white logo words; background threads and dots removed (logo only is woven) | 2026-12-09 |

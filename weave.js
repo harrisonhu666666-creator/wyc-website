@@ -1,11 +1,11 @@
 /* WYC Capital: the woven-thread texture, with a glitch.
-   The whole screen is a fabric of thin text glyphs ( · - ~ = ≈ ≡ ) laid in rows tilted up-right, the same
-   technique as the Duijie globe. The logo has its own finer, compact grid (like the globe): dense light
-   threads over a darker groove, coloured from a gradient. No shine, sheen or glints. Outside the logo the
-   threads are faint, take a colour gradient across the page and slowly undulate like a volatility surface.
+   The logo is woven from thin text glyphs ( · - ~ = ≈ ≡ ) laid in rows tilted up-right, the same
+   technique as the Duijie globe, on a fine, compact grid: dense light
+   threads over a darker groove, coloured from a gradient. No shine, sheen or glints. The rest of the page
+   is only a soft colour gradient with film grain: no threads, no dots.
    Glitch (on the logo only): on every page load the logo decodes from random characters (sliced, colour-split)
    into the woven logo; after that a short glitch burst now and then, and one when switching Day/Night.
-   A tiny soft spot follows the mouse (threads lift and brighten slightly). No glow layer. Plain canvas, no libraries. Reduced motion draws one still frame. */
+   A tiny soft spot follows the mouse over the logo (threads lift and brighten slightly). No glow layer. Plain canvas, no libraries. Reduced motion draws one still frame. */
 (function(){
 'use strict';
 const root=document.documentElement, host=document.getElementById('weave'), slot=document.getElementById('logoSlot');
@@ -26,8 +26,6 @@ const THEMES={
   light:{
     bg:[[0,'#F6EFFF'],[.5,'#E8DBFD'],[1,'#DACAF9']],
     nebula:[[.12,.12,'rgba(255,255,255,.85)'],[.88,.16,'rgba(150,110,255,.45)'],[.78,.92,'rgba(255,150,215,.40)'],[.1,.9,'rgba(130,170,255,.42)'],[.5,.5,'rgba(200,170,255,.22)']],
-    grid:'rgba(52,20,140,.07)',
-    field:[[150,112,245],[112,140,250],[206,120,226]],            // faint threads: gradient across the page (violet, periwinkle, orchid)
     mark:{a:[124,86,255], b:[156,126,255], hi:[220,210,255]},     // logo threads: gradient left -> right, and the bright tone
     word:{a:[64,50,112], b:[100,84,166], hi:[168,154,226]},
     under:{markL:[44,0,170], markR:[62,8,208], word:[12,8,24]}, under_a:.96,   // the groove colour under the threads
@@ -36,15 +34,12 @@ const THEMES={
   dark:{
     bg:[[0,'#140A36'],[.5,'#0B0624'],[1,'#05030F']],
     nebula:[[.16,.12,'rgba(96,20,255,.40)'],[.9,.2,'rgba(70,90,255,.26)'],[.75,.95,'rgba(200,60,220,.22)'],[.08,.88,'rgba(40,80,230,.24)'],[.5,.5,'rgba(110,60,240,.12)']],
-    grid:'rgba(170,150,255,.07)',
-    field:[[92,52,236],[64,90,240],[156,64,220]],
     mark:{a:[122,82,255], b:[168,142,255], hi:[232,222,255]},
-    word:{a:[190,186,228], b:[236,233,255], hi:[255,255,255]},
-    under:{markL:[56,22,178], markR:[74,36,214], word:[50,46,86]}, under_a:.92,
+    word:{a:[206,202,240], b:[232,230,252], hi:[255,255,255]},   // white words, faint lavender threads
+    under:{markL:[56,22,178], markR:[74,36,214], word:[246,245,255]}, under_a:.95,
     cyan:'rgba(0,210,255,1)', magenta:'rgba(255,40,180,1)',
   },
 };
-const grad3=(cs,x)=>x<.5? mix(cs[0],cs[1],x*2) : mix(cs[1],cs[2],(x-.5)*2);
 
 function pickTheme(){
   let q=null; try{ q=new URLSearchParams(location.search).get('theme'); }catch(e){}
@@ -62,14 +57,14 @@ try{ const n=document.createElement('canvas'); n.width=n.height=140; const nx=n.
   for(let i=0;i<id.data.length;i+=4){ const v=Math.random()*255|0; id.data[i]=id.data[i+1]=id.data[i+2]=v; id.data[i+3]=255; }
   nx.putImageData(id,0,0); grain.style.backgroundImage=`url(${n.toDataURL()})`; }catch(e){}
 const bg=cBg.getContext('2d'), fg=cFg.getContext('2d');
-const cLogo=document.createElement('canvas'), lg=cLogo.getContext('2d');   // the logo is drawn here, then laid over the field
+const cLogo=document.createElement('canvas'), lg=cLogo.getContext('2d');   // the logo is drawn here, then laid over the background
 const snap=document.createElement('canvas'), sx_=snap.getContext('2d'), tint=document.createElement('canvas'), tx_=tint.getContext('2d');
 
 const reduced=()=> !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const stacked=()=> !!(window.matchMedia && matchMedia('(max-width:640px)').matches);
 
 let TH=THEMES.light, W=0,H=0,dpr=1,w=0,h=0,cx=0,cy=0;
-let under=null, L={x:0,y:0,w:1,h:1}, FIELD=null, LOGOL=null;
+let under=null, L={x:0,y:0,w:1,h:1}, LOGOL=null;
 let imgReady=false, raf=0, t0=performance.now(), lastNow=0;
 let burst={s:-9,e:-9,a:0}, nextBurst=7+5*Math.random();
 
@@ -78,7 +73,7 @@ img.onload=()=>{ imgReady=true; t0=performance.now(); layout(); start(); };  // 
 img.src=LOGO.src;
 
 /* ---------- layout ---------- */
-// Two thread grids with the same tilt: a coarse one for the field, a fine, compact one for the logo (like the globe).
+// The logo is a fine, compact thread grid (like the globe). Nothing else on the page is woven.
 function layout(){
   const r=host.getBoundingClientRect(); W=Math.max(1,r.width); H=Math.max(1,r.height);
   dpr=Math.min(2,window.devicePixelRatio||1); w=Math.round(W*dpr); h=Math.round(H*dpr);
@@ -87,18 +82,17 @@ function layout(){
   cx=w/2; cy=h/2;
   const s=slot.getBoundingClientRect(); L={x:Math.round((s.left-r.left)*dpr), y:Math.round((s.top-r.top)*dpr), w:Math.max(1,Math.round(s.width*dpr)), h:Math.max(1,Math.round(s.height*dpr))};
   const mask=buildMask();
-  FIELD=makeLayer(W<640?5:6, [0,0,w,h], mask, false);
-  LOGOL=makeLayer(W<640?3:3.6, [L.x-8*dpr,L.y-8*dpr,L.x+L.w+8*dpr,L.y+L.h+8*dpr], mask, true);
+  LOGOL=makeLayer(W<640?3:3.6, [L.x-8*dpr,L.y-8*dpr,L.x+L.w+8*dpr,L.y+L.h+8*dpr], mask);
   paintBg();
 }
 
-function makeLayer(ch, box, md, isLogo){
+function makeLayer(ch, box, md){
   const th=Math.max(3,Math.round(ch*dpr)), tw=Math.max(2,Math.round(ch*.62*dpr));
   // the box's corners in the tilted frame -> grid extent
   let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;
   for(const [x,y] of [[box[0],box[1]],[box[2],box[1]],[box[0],box[3]],[box[2],box[3]]]){ const X=x-cx, Y=y-cy, A=cA*X-sA*Y, B=sA*X+cA*Y; a0=Math.min(a0,A); a1=Math.max(a1,A); b0=Math.min(b0,B); b1=Math.max(b1,B); }
   const gx0=Math.floor(cx+a0)-tw, gy0=Math.floor(cy+b0)-th, cols=Math.ceil((a1-a0)/tw)+3, rows=Math.ceil((b1-b0)/th)+3;
-  const Ly={th,tw,gx0,gy0,cols,rows,isLogo};
+  const Ly={th,tw,gx0,gy0,cols,rows};
   Ly.colCv=document.createElement('canvas'); Ly.colCv.width=cols; Ly.colCv.height=rows; Ly.colX=Ly.colCv.getContext('2d'); Ly.colImg=Ly.colX.createImageData(cols,rows);
   buildAtlas(Ly);
   const max=cols*rows, C_=new Int16Array(max), R_=new Int16Array(max), A_=new Float32Array(max), B_=new Float32Array(max), X_=new Float32Array(max), Y_=new Float32Array(max), M_=new Float32Array(max), Wd_=new Float32Array(max);
@@ -108,17 +102,15 @@ function makeLayer(ch, box, md, isLogo){
     if(sx<-tw||sx>w+tw||sy<-th||sy>h+th) continue;
     let mk=0, wd=0; const mx=(sx-L.x)|0, my=(sy-L.y)|0;
     if(mx>=0&&my>=0&&mx<L.w&&my<L.h){ const o=(my*L.w+mx)*4; mk=md[o]/255; wd=md[o+1]/255; }
-    const m=mk>wd?mk:wd; if(isLogo? m<=.3 : m>.3) continue;
+    const m=mk>wd?mk:wd; if(m<=.3) continue;
     C_[n]=c; R_[n]=r; A_[n]=a; B_[n]=b; X_[n]=sx; Y_[n]=sy; M_[n]=mk; Wd_[n]=wd; n++;
   }
   Ly.N=n; Ly.CC=C_.slice(0,n); Ly.CR=R_.slice(0,n); Ly.AV=A_.slice(0,n); Ly.BV=B_.slice(0,n); Ly.SX=X_.slice(0,n); Ly.SY=Y_.slice(0,n); Ly.MK=M_.slice(0,n); Ly.WD=Wd_.slice(0,n);
-  Ly.LX=new Float32Array(n); Ly.LY=new Float32Array(n); Ly.VG=new Float32Array(n); Ly.HH=new Float32Array(n); Ly.RV=new Float32Array(n); Ly.E=new Float32Array(n); Ly.GP=new Float32Array(n);
+  Ly.LX=new Float32Array(n); Ly.LY=new Float32Array(n); Ly.HH=new Float32Array(n); Ly.RV=new Float32Array(n); Ly.E=new Float32Array(n);
   for(let i=0;i<n;i++){
     const sx=Ly.SX[i], sy=Ly.SY[i];
     Ly.LX[i]=(sx-L.x)/L.w; Ly.LY[i]=(sy-L.y)/L.h;
-    const dx=(sx-cx)/(w*.5), dy=(sy-cy)/(h*.5); Ly.VG[i]=1-.6*sstep((Math.hypot(dx*.85,dy)-.35)/.9);
     Ly.HH[i]=hsh(Ly.CR[i]*4099+Ly.CC[i]);
-    Ly.GP[i]=c01(.62*sx/w+.38*sy/h);   // where this cell sits along the page gradient
     Ly.RV[i]=.2+.95*c01(Ly.LX[i]*.55+Ly.HH[i]*.45);   // intro: when this cell finishes decoding (left to right, ragged)
   }
   return Ly;
@@ -173,8 +165,6 @@ function paintBg(){
   for(const [x,y,c] of TH.nebula){ const rg=bg.createRadialGradient(x*w,y*h,0,x*w,y*h,Math.max(w,h)*.55);
     rg.addColorStop(0,c); rg.addColorStop(1,c.replace(/[\d.]+\)$/,'0)')); /* fade to the same colour, not to black (which goes grey) */
     bg.fillStyle=rg; bg.fillRect(0,0,w,h); }
-  const gxs=Math.round(14*dpr), gys=Math.round(16*dpr); bg.fillStyle=TH.grid;
-  for(let y=gys/2;y<h;y+=gys) for(let x=gxs/2;x<w;x+=gxs) bg.fillRect(x-dpr/2,y-dpr/2,dpr,dpr);
 }
 
 /* ---------- pointer: a tiny soft spot that follows it ---------- */
@@ -199,11 +189,11 @@ function glitchAt(t){
 
 /* ---------- frame ---------- */
 function drawLayer(ctx, Ly, F){
-  const P=TH, D=Ly.colImg.data, {tw,th,gx0,gy0,cols,atlas,gatlas,isLogo}=Ly, NLm=NL-1, {t,G,gs,intro,fieldA,wv,wv2,inv,pX,pY,pb,pres,s2,reach,kUp,kDn}=F;
+  const P=TH, D=Ly.colImg.data, {tw,th,gx0,gy0,cols,atlas,gatlas}=Ly, NLm=NL-1, {t,G,gs,intro,wv,wv2,inv,pX,pY,pb,pres,s2,reach,kUp,kDn}=F;
   D.fill(0);
   ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,w,h);
   ctx.setTransform(cA,-sA,sA,cA,cx-(cA*cx+sA*cy),cy+sA*cx-cA*cy);
-  const {CC,CR,AV,BV,SX,SY,MK,WD,LX,LY,VG,HH,RV,E,GP}=Ly;
+  const {CC,CR,AV,BV,SX,SY,MK,WD,LX,LY,RV,E}=Ly;
   for(let i=0;i<Ly.N;i++){
     const a=AV[i], b=BV[i], dx=SX[i]-pX, dy=SY[i]-pY;
     let tg_=0; if(pres>.003 && dx<reach && dx>-reach && dy<reach && dy>-reach) tg_=pres*Math.exp(-(dx*dx+dy*dy)/s2);
@@ -214,18 +204,13 @@ function drawLayer(ctx, Ly, F){
     const q=(b-off)/th, k=Math.round(q), s=Math.min(SUB-1,Math.max(0,Math.floor((k-q+.5)*SUB)));
     const c=CC[i], r=CR[i], seg=hsh(k*7919+(((c+k*5)/7)|0)), lx=LX[i], ly=LY[i];
     let I, col, glyph=-1;   // glyph >= 0 means a glitch character instead of a thread
-    if(isLogo){ // the logo, made of a compact fabric
+    { // the logo, made of a compact fabric
       if(intro){ const rv=RV[i]; if(t<rv-.24) continue; if(t<rv) glyph=(hsh(i*13+gs)*GC.length)|0; }
       if(glyph<0 && G>.02 && hsh(i*7+gs*131)<G*.1) glyph=(hsh(i*29+gs)*GC.length)|0;
       const mk=MK[i], wd=WD[i], isMark=mk>=wd, T=isMark?P.mark:P.word;
       I=c01(.5+.42*seg+.08*wave+.15*e);
       col=mix(mix(T.a,T.b,c01(lx*.85+(seg-.5)*.3)),T.hi,c01((seg-.55)*1.4+.3*e));
       if(glyph>=0){ I=.55+.45*hsh(i+gs); const z=hsh(i*3+gs); if(z>.9) col=[0,200,255]; else if(z>.8) col=[255,40,180]; }
-    } else {  // the faint field around it
-      if(seg<.5 && e<.2) continue;
-      I=c01((.12+.22*seg+.07*wave)*VG[i]*fieldA+.2*e);
-      if(I<.05) continue;
-      col=grad3(P.field,c01(GP[i]+.08*wave));
     }
     const o=(r*cols+c)*4, br=glyph>=0? 1 : .74+.5*I;
     D[o]=Math.min(255,col[0]*br); D[o+1]=Math.min(255,col[1]*br); D[o+2]=Math.min(255,col[2]*br); D[o+3]=255;
@@ -240,15 +225,15 @@ function drawLayer(ctx, Ly, F){
 }
 
 function draw(t,dt){
-  if(!FIELD||!LOGOL) return;
+  if(!LOGOL) return;
   const P=TH;
   const kp=1-Math.exp(-dt*12); ptr.x+=(ptr.tx-ptr.x)*kp; ptr.y+=(ptr.ty-ptr.y)*kp;
   ptr.pres+=(ptr.on-ptr.pres)*(1-Math.exp(-dt*(ptr.on?5:2)));
   const pX=ptr.x*dpr, pY=ptr.y*dpr, sig=(W<640?14:20)*dpr;   // tiny: about a fingertip
-  const F={t, G:glitchAt(t), gs:Math.floor(t*20), intro:t<1.4 && !reduced(), fieldA:reduced()?1:sstep(t/1.1),
+  const F={t, G:glitchAt(t), gs:Math.floor(t*20), intro:t<1.4 && !reduced(),
     wv:t*.45, wv2:t*.21, inv:1/dpr,
     pX, pY, pb:(pX-cx)*sA+(pY-cy)*cA, pres:ptr.pres, s2:2*sig*sig, reach:sig*3, kUp:1-Math.exp(-dt*8), kDn:1-Math.exp(-dt*3)};
-  drawLayer(fg, FIELD, F);
+  fg.setTransform(1,0,0,1,0,0); fg.clearRect(0,0,w,h);
   drawLayer(lg, LOGOL, F);
   // the crisp logo in the groove colour, under the logo threads (fades in at the end of the intro)
   const ua=P.under_a*(reduced()? 1 : sstep((t-.75)/.6));
