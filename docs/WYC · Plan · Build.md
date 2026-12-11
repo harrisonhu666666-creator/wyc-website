@@ -5,7 +5,7 @@
 
 ## To-dos (founder)
 - Create the Supabase account and project yourself when the builder asks (free; you set your own password). Why: the login runs there, not on GitHub. Next: builder gives exact clicks.
-- Have a lawyer or the administrator's compliance team review the Privacy Policy. Why: it is preliminary. Next: Claude updates the text with their edits.
+- Have a lawyer review the Privacy Policy. Why: it is preliminary. Next: Claude updates the text with their edits.
 
 ## Backlog
 - Investor login: admin (Harrison Hu) adds investors and uploads statements; each investor sets their own password and sees only their own account.
