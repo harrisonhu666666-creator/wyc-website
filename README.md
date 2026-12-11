@@ -27,13 +27,13 @@ WYC Capital is a quantitative fund that trades volatility. This repo is its publ
 - Night mode: logo words are white.
 - Glitch: on every load, plus a short burst every 8–16 s and on Day/Night switch.
 - Theme defaults to the visitor's local time; they can switch, and the next visit follows their clock again.
-- Investor sign-in goes through the fund administrator's portal; each investor sees only their own account. WYC builds no account system of its own.
+- Investor accounts: Harrison Hu is the admin; each investor sees only their own account. How the login is built (a private service outside this repo) is still to decide.
 - Privacy: publish a preliminary policy now, written in the style of top quant firms' policies.
 
 ## Hosting
 - Live at wycpartner.com (www redirects), hosted free on GitHub Pages from the public repo `harrisonhu666666-creator/wyc-website`. Every push to `main` deploys; only the site files are served.
 - Founder decision: the code repo stays public (free). It must never hold anything private.
-- Investor accounts and data never go in this repo or the website code. Investor sign-in is the fund administrator's portal.
+- Investor accounts and data never go in this repo or the website code. A real sign-in needs a separate private login service.
 - DNS at GoDaddy: four A records `@` → GitHub Pages IPs, CNAME `www` → `harrisonhu666666-creator.github.io`. A TXT record `_github-pages-challenge-harrisonhu666666-creator` proves to GitHub that we own the domain. Keep it, or GitHub can drop the domain.
 
 ## Run locally

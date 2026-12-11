@@ -4,11 +4,11 @@
 - Nothing right now.
 
 ## To-dos (founder)
-- Send the fund administrator's name and investor login link. Why: the Investor Portal page should send investors there. Next: Claude points the portal page at it.
+- Choose how investor login is built (Supabase free vs keep contact-only for now). Why: you are the admin and investors need their own accounts; passwords can't live on the public site. Next: Claude builds a preview in a builder chat.
 - Have a lawyer or the administrator's compliance team review the Privacy Policy. Why: it is preliminary. Next: Claude updates the text with their edits.
 
 ## Backlog
-- Point the Investor Portal page at the fund administrator's portal (needs the link).
+- Investor login: admin (Harrison Hu) adds investors and uploads statements; each investor sets their own password and sees only their own account.
 
 ## Done
 | What | When |
