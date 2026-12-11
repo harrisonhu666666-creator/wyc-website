@@ -29,7 +29,7 @@ mark();
 
 // sign-in: placeholder until investor accounts exist
 const form=document.getElementById('signin'), msg=document.getElementById('msg');
-form.addEventListener('submit',e=>{
+if(form) form.addEventListener('submit',e=>{
   e.preventDefault();
   const u=form.username.value.trim(), p=form.password.value;
   if(!u||!p){ msg.textContent='Enter your username and password.'; return; }

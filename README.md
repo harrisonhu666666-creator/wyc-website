@@ -5,6 +5,7 @@ WYC Capital is a quantitative fund that trades volatility. This repo is its publ
 ## What exists
 - **Home page** (`index.html`, `style.css`, `weave.js`): one centred logo, three links (Contact, Investor Portal, Privacy), copyright. Contact opens an email to harrisonh@wyccapital.com. Layout follows dragoneer.com: quiet, nothing else on the page.
 - **Investor Portal** (`investor-portal/`): sign-in page with username and password. Calm still linear gradient in the site colours, still logo, Day/Night switch; no texture or glitch. No accounts exist yet: the form sends and stores nothing and says online access is not open yet.
+- **Privacy Policy** (`privacy/`): preliminary website privacy policy (not yet reviewed by a lawyer), in the Investor Portal's calm look. Structure follows the short website policies of top quant firms (e.g. Renaissance): collection, use, sharing, cookies (none), investors, transfers, security, retention, rights, children, links, changes, contact. Original wording that matches how this site actually works.
 - **Logo**: the real WYC logo (`assets/wyc-logo-source.jpg`), traced into a two-colour mask (`assets/logo-mask.js`: purple mark, black words) so the code can redraw it as texture.
 
 - **Search and sharing**: title "WYC Capital | Quantitative Volatility Fund", description, canonical, share card (`assets/og-image.png`) for links in iMessage, LinkedIn, X; Organization schema; favicon and phone icon; `robots.txt` (portal hidden from search), `sitemap.xml`, and a quiet 404 page.
@@ -26,11 +27,13 @@ WYC Capital is a quantitative fund that trades volatility. This repo is its publ
 - Night mode: logo words are white.
 - Glitch: on every load, plus a short burst every 8–16 s and on Day/Night switch.
 - Theme defaults to the visitor's local time; they can switch, and the next visit follows their clock again.
+- Investor sign-in goes through the fund administrator's portal; each investor sees only their own account. WYC builds no account system of its own.
+- Privacy: publish a preliminary policy now, written in the style of top quant firms' policies.
 
 ## Hosting
 - Live at wycpartner.com (www redirects), hosted free on GitHub Pages from the public repo `harrisonhu666666-creator/wyc-website`. Every push to `main` deploys; only the site files are served.
 - Founder decision: the code repo stays public (free). It must never hold anything private.
-- Investor accounts and data never go in this repo or the website code. A real sign-in needs a separate private service (decision pending).
+- Investor accounts and data never go in this repo or the website code. Investor sign-in is the fund administrator's portal.
 - DNS at GoDaddy: four A records `@` → GitHub Pages IPs, CNAME `www` → `harrisonhu666666-creator.github.io`. A TXT record `_github-pages-challenge-harrisonhu666666-creator` proves to GitHub that we own the domain. Keep it, or GitHub can drop the domain.
 
 ## Run locally

@@ -1,15 +1,14 @@
 # WYC · Plan · Build
 
 ## Being built
-- Nothing right now.
+- Privacy Policy page (branch privacy-page): Preview ready, waiting on your OK to go live.
 
 ## To-dos (founder)
-- Decide how real investor sign-in will work (fund administrator's portal vs our own private service). Why: the portal page is a front only. Next: Claude researches options and costs.
-- Decide what the Privacy link does. Why: it goes nowhere on the live site.
+- Send the fund administrator's name and investor login link. Why: the Investor Portal page should send investors there. Next: Claude points the portal page at it.
+- Have a lawyer or the administrator's compliance team review the Privacy Policy. Why: it is preliminary. Next: Claude updates the text with their edits.
 
 ## Backlog
-- Real investor sign-in (accounts, statements): needs a backend; the page is a front only.
-- Privacy page text.
+- Point the Investor Portal page at the fund administrator's portal (needs the link).
 
 ## Done
 | What | When |
