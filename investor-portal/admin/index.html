@@ -39,7 +39,7 @@
     </div>
 
     <h2>Invite an investor</h2>
-    <form id="invite" class="block" novalidate>
+    <form id="invite" class="block" novalidate onsubmit="return false">
       <label class="field">
         <span>Full name</span>
         <input name="full_name" type="text" autocomplete="off" required>
@@ -54,7 +54,7 @@
     </form>
 
     <h2>Upload a statement</h2>
-    <form id="upload" class="block" novalidate>
+    <form id="upload" class="block" novalidate onsubmit="return false">
       <label class="field">
         <span>Investor</span>
         <select name="investor" id="up-investor" required><option value="">Choose an investor</option></select>
