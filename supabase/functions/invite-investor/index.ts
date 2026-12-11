@@ -16,6 +16,7 @@ const ALLOWED_ORIGINS = [
   'https://www.wycpartner.com',
   'http://127.0.0.1:4317',
   'http://localhost:4317',
+  'http://127.0.0.1:4319',
 ];
 const SET_PASSWORD_PATH = '/investor-portal/set-password/';
 
