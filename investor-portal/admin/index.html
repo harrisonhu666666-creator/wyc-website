@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Admin · WYC Capital</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<script>
+  /* Same theme rule as the home page: visitor's local time (light 7:00–18:59), the Day/Night pick for this visit, or ?theme= */
+  (function(){ var q=null, s=null; try{ q=new URLSearchParams(location.search).get('theme'); }catch(e){} try{ s=sessionStorage.getItem('wyc-theme'); }catch(e){}
+    var h=new Date().getHours(), ok=function(v){ return v==='light'||v==='dark'; };
+    document.documentElement.setAttribute('data-theme', ok(q)? q : ok(s)? s : (h>=7&&h<19?'light':'dark')); })();
+</script>
+<link rel="stylesheet" href="/investor-portal/portal.css">
+</head>
+<body data-page="admin">
+<main class="page">
+  <a class="back" href="/">&larr; WYC Capital</a>
+  <div class="session" role="group" aria-label="Day or night session">
+    <button type="button" data-set="light" aria-pressed="false">Day</button>
+    <button type="button" data-set="dark" aria-pressed="false">Night</button>
+  </div>
+
+  <section class="panel wide" aria-labelledby="title">
+    <a href="/" class="logo" aria-label="WYC Capital home"><canvas id="logo" aria-hidden="true"></canvas></a>
+    <h1 id="title">Admin</h1>
+    <p class="sub" id="sub">&nbsp;</p>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+
+    <div class="block" id="linkbox" hidden>
+      <p class="note" id="link-note"></p>
+      <div class="copyrow">
+        <input id="link-url" type="text" readonly aria-label="Link to send">
+        <button type="button" class="ghost" id="link-copy">Copy</button>
+      </div>
+    </div>
+
+    <h2>Invite an investor</h2>
+    <form id="invite" class="block" novalidate onsubmit="return false">
+      <label class="field">
+        <span>Full name</span>
+        <input name="full_name" type="text" autocomplete="off" required>
+      </label>
+      <label class="field">
+        <span>Email</span>
+        <input name="email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+      </label>
+      <label class="check"><input name="self" type="checkbox" checked> Give me the link to send myself (Supabase&rsquo;s free email only reaches our own team)</label>
+      <button type="submit" class="go">Invite</button>
+      <p class="msg" id="inv-msg" role="status" aria-live="polite"></p>
+    </form>
+
+    <h2>Upload a statement</h2>
+    <form id="upload" class="block" novalidate onsubmit="return false">
+      <label class="field">
+        <span>Investor</span>
+        <select name="investor" id="up-investor" required><option value="">Choose an investor</option></select>
+      </label>
+      <label class="field">
+        <span>Title</span>
+        <input name="title" type="text" placeholder="Monthly statement" maxlength="200" required>
+      </label>
+      <label class="field">
+        <span>Period</span>
+        <input name="period" type="text" placeholder="November 2026" maxlength="60">
+      </label>
+      <label class="field">
+        <span>File (PDF, Excel or CSV, up to 20 MB)</span>
+        <input name="file" type="file" accept=".pdf,.xlsx,.csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" required>
+      </label>
+      <button type="submit" class="go">Upload</button>
+      <p class="msg" id="up-msg" role="status" aria-live="polite"></p>
+    </form>
+
+    <h2>Investors</h2>
+    <ul class="rows" id="investors"></ul>
+
+    <h2>All documents</h2>
+    <ul class="rows" id="alldocs"></ul>
+
+    <p class="bar">
+      <a class="ghost" href="/investor-portal/account/">My documents</a>
+      <button type="button" class="ghost" id="signout">Sign out</button>
+    </p>
+  </section>
+
+  <footer class="foot">&copy; <span id="year">2026</span> WYC Capital</footer>
+</main>
+<script src="/assets/logo-mask.js"></script>
+<script src="/investor-portal/portal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="/investor-portal/config.js"></script>
+<script src="/investor-portal/app.js"></script>
+</body>
+</html>

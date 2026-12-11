@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Set password · WYC Capital</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<script>
+  /* Same theme rule as the home page: visitor's local time (light 7:00–18:59), the Day/Night pick for this visit, or ?theme= */
+  (function(){ var q=null, s=null; try{ q=new URLSearchParams(location.search).get('theme'); }catch(e){} try{ s=sessionStorage.getItem('wyc-theme'); }catch(e){}
+    var h=new Date().getHours(), ok=function(v){ return v==='light'||v==='dark'; };
+    document.documentElement.setAttribute('data-theme', ok(q)? q : ok(s)? s : (h>=7&&h<19?'light':'dark')); })();
+</script>
+<link rel="stylesheet" href="/investor-portal/portal.css">
+</head>
+<body data-page="set-password">
+<main class="page">
+  <a class="back" href="/investor-portal/">&larr; Sign in</a>
+  <div class="session" role="group" aria-label="Day or night session">
+    <button type="button" data-set="light" aria-pressed="false">Day</button>
+    <button type="button" data-set="dark" aria-pressed="false">Night</button>
+  </div>
+
+  <section class="panel" aria-labelledby="title">
+    <a href="/" class="logo" aria-label="WYC Capital home"><canvas id="logo" aria-hidden="true"></canvas></a>
+    <h1 id="title">Choose a new password</h1>
+    <p class="sub" id="sub">Use at least 10 characters.</p>
+
+    <form id="setpw" novalidate onsubmit="return false">
+      <label class="field">
+        <span>New password</span>
+        <input name="password" type="password" autocomplete="new-password" minlength="10" required>
+      </label>
+      <label class="field">
+        <span>Repeat password</span>
+        <input name="confirm" type="password" autocomplete="new-password" minlength="10" required>
+      </label>
+      <button type="submit" class="go">Save password</button>
+    </form>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <p class="links" id="again" hidden><a href="/investor-portal/forgot/">Get a new link</a></p>
+
+    <p class="help">Need help? <a href="mailto:harrisonh@wyccapital.com">harrisonh@wyccapital.com</a></p>
+  </section>
+
+  <footer class="foot">&copy; <span id="year">2026</span> WYC Capital</footer>
+</main>
+<script src="/assets/logo-mask.js"></script>
+<script src="/investor-portal/portal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="/investor-portal/config.js"></script>
+<script src="/investor-portal/app.js"></script>
+</body>
+</html>

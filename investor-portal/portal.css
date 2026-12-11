@@ -47,7 +47,47 @@ form{width:100%;display:flex;flex-direction:column;gap:22px;text-align:left}
 
 .foot{margin-top:72px;font-size:13px;color:var(--ink-3)}
 
+/* ── Signed-in pages (account, admin) and the reset flow: same fields, lines and pill buttons ── */
+.links{margin:18px 0 0;font-size:14px}
+.links a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--line);transition:color .3s ease,border-color .3s ease}
+.links a:hover{color:var(--ink);border-bottom-color:var(--accent)}
+[hidden]{display:none!important}
+.go:disabled{opacity:.6;cursor:default}
+.panel.wide{max-width:640px}
+.panel.wide .sub{margin-bottom:28px}
+.panel h2{align-self:stretch;margin:44px 0 14px;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);text-align:left}
+.block{width:100%;text-align:left}
+form.block{gap:18px}
+.field select{font:inherit;font-size:16px;color:var(--ink);background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238a80a8' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 2px center;padding-right:24px!important;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0 9px;outline:none;-webkit-appearance:none;appearance:none;cursor:pointer;transition:border-color .35s ease}
+.field select:focus{border-bottom-color:var(--line-on)}
+.field select option{color:#0E0A1A}
+.field input[type=file]{font-size:14px;color:var(--ink-2);padding:10px 0}
+.field input[type=file]::file-selector-button{font:inherit;font-size:13px;font-weight:500;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 14px;margin-right:12px;cursor:pointer;transition:border-color .3s ease}
+.field input[type=file]::file-selector-button:hover{border-color:var(--accent)}
+.field input::placeholder{color:var(--ink-3)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;color:var(--ink-2);cursor:pointer}
+.check input{margin:2px 0 0;accent-color:var(--accent)}
+.rows{list-style:none;margin:0;padding:0;width:100%;text-align:left;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.row-text{display:flex;flex-direction:column;gap:4px;min-width:0}
+.row-title{font-size:16px;color:var(--ink);overflow-wrap:anywhere}
+.row-meta{font-size:13px;color:var(--ink-3);overflow-wrap:anywhere}
+.row-actions{display:flex;gap:8px;flex-shrink:0}
+.empty{padding:18px 0;font-size:14px;color:var(--ink-3);border-bottom:1px solid var(--line)}
+.ghost{display:inline-block;font:inherit;font-size:13px;font-weight:500;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 15px;cursor:pointer;text-decoration:none;white-space:nowrap;transition:border-color .3s ease,color .3s ease,opacity .3s ease}
+.ghost:hover{border-color:var(--accent)}
+.ghost:disabled{opacity:.6;cursor:default}
+.ghost.quiet{color:var(--ink-3)}
+.ghost:focus-visible,.links a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bar{display:flex;gap:10px;justify-content:center;margin:40px 0 0}
+#linkbox{margin:0 0 8px;padding:16px 0;border-top:1px solid var(--line-on);border-bottom:1px solid var(--line-on)}
+.note{margin:0 0 12px;font-size:14px;line-height:1.45;color:var(--ink-2)}
+.copyrow{display:flex;gap:10px;align-items:center}
+.copyrow input{flex:1;min-width:0;font:13px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);padding:8px 0;outline:none}
+.panel.wide > .msg{margin-top:14px}
+@media (max-width:640px){ .row{flex-direction:column;align-items:flex-start;gap:10px} .panel.wide .logo{margin-bottom:28px} }
+
 /* theme switch: everything cross-fades */
-html,body,.back,.field input,.go,.help,.foot,h1,.sub{transition:background .6s ease,color .6s ease,border-color .6s ease}
+html,body,.back,.field input,.field select,.go,.ghost,.help,.foot,h1,.panel h2,.sub,.row,.rows,.row-title,.row-meta{transition:background .6s ease,color .6s ease,border-color .6s ease}
 @media (max-width:640px){ .back{left:16px;top:18px} .session{right:14px;top:14px} .session button{padding:8px 12px} .logo{width:180px;margin-bottom:36px} }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
