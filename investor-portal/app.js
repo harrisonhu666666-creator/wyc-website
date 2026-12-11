@@ -57,7 +57,7 @@ async function signin(){
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = form.username.value.trim(), password = form.password.value;
-    if(!email || !password){ say(msg, 'Enter your username and password.'); return; }
+    if(!email || !password){ say(msg, 'Enter your email and password.'); return; }
     const btn = form.querySelector('.go'); busy(btn, true, 'Signing in…'); say(msg, '');
     const { error } = await sb.auth.signInWithPassword({ email, password });
     form.password.value = '';
@@ -84,7 +84,7 @@ async function forgot(){
     if(error && error.status === 429){ say(msg, 'Too many requests. Please try again in an hour, or email ' + CONTACT + '.'); return; }
     // Same answer whether or not the email has an account, so nobody can test addresses here.
     form.reset();
-    say(msg, 'If that email has an account, a link to set a new password is on its way. Nothing after a few minutes? Email ' + CONTACT + '.');
+    say(msg, 'If that email has an account, a link to set a new password is on its way. If nothing arrives within a few minutes, email ' + CONTACT + ' and we’ll send you a new link.');
   });
 }
 
@@ -307,7 +307,7 @@ function closedPortal(){
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const u = form.username.value.trim(), p = form.password.value;
-      if(!u || !p){ say(msg, 'Enter your username and password.'); return; }
+      if(!u || !p){ say(msg, 'Enter your email and password.'); return; }
       form.password.value = '';
       say(msg, 'Online access is not open yet. Please contact us for your statements.');
     });

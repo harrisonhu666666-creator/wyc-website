@@ -29,6 +29,10 @@ WYC Capital is a quantitative fund that trades volatility. This repo is its publ
 - Glitch: on every load, plus a short burst every 8–16 s and on Day/Night switch.
 - Theme defaults to the visitor's local time; they can switch, and the next visit follows their clock again.
 - Investor accounts: Harrison Hu is the admin; each investor sees only their own account. Login runs on Supabase's free tier, invite-only (no public sign-ups).
+- Sign-in field is labelled "Email": Supabase signs investors in with their email address.
+- The Supabase project URL and publishable key are public in `investor-portal/config.js`. It stays empty until the founder creates the project and sends the two values.
+- No email-sending service: Harrison sends invite and new-password links himself from harrisonh@wyccapital.com. The admin page hands him the link ("give me the link" is ticked by default).
+- Supabase region is West US (North California), so investor data is stored in the United States.
 - Privacy: publish a preliminary policy now, written in the style of top quant firms' policies.
 
 ## Hosting
