@@ -277,7 +277,9 @@ async function admin(){
     if(!investor_id){ say($('up-msg'), 'Choose an investor.'); return; }
     if(!title){ say($('up-msg'), 'Enter a title, such as “Monthly statement”.'); return; }
     if(!file){ say($('up-msg'), 'Choose a file.'); return; }
-    const type = file.type || (/\.csv$/i.test(file.name) ? 'text/csv' : '');
+    // Browsers differ (Windows calls a .csv "application/vnd.ms-excel"), so fall back to the extension.
+    const byExt = { pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv' };
+    const type = TYPES[file.type] ? file.type : (byExt[(file.name.split('.').pop() || '').toLowerCase()] || '');
     if(!TYPES[type]){ say($('up-msg'), 'Use a PDF, Excel (.xlsx) or CSV file.'); return; }
     if(file.size > MAX_BYTES){ say($('up-msg'), 'That file is over 20 MB.'); return; }
     const safe = file.name.normalize('NFKD').replace(/[^\w.\- ]+/g, '').replace(/\s+/g, '-').slice(-80) || 'statement';
