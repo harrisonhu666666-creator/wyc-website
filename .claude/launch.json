@@ -1,6 +1,29 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "wyc", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "4317", "--bind", "127.0.0.1"], "port": 4317 }
+    {
+      "name": "wyc",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4317",
+        "--bind",
+        "127.0.0.1"
+      ],
+      "port": 4317
+    },
+    {
+      "name": "wyc-4319",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4319",
+        "--bind",
+        "127.0.0.1"
+      ],
+      "port": 4319
+    }
   ]
 }
