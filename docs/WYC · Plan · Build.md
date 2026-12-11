@@ -1,10 +1,10 @@
 # WYC · Plan · Build
 
 ## Being built
-- Investor login on Supabase free (builder chat wyc-investor-login, branch claude/investor-login-f14e6d): Being built.
+- Investor login on Supabase free (builder chat wyc-investor-login, branch claude/investor-login-f14e6d): Being built. Decided 2026-12-11: label Email; project URL + publishable key public (OK'd); you email invite/reset links yourself; region West US.
 
 ## To-dos (founder)
-- Create the Supabase account and project yourself when the builder asks (free; you set your own password). Why: the login runs there, not on GitHub. Next: builder gives exact clicks.
+- Create the Supabase account and the free project `wyc-portal` (region West US, California); you type your own passwords. Why: the login runs there, not on GitHub. Next: Claude does the remaining setup in the Browser pane with your OK, then a preview.
 - Have a lawyer review the Privacy Policy. Why: it is preliminary. Next: Claude updates the text with their edits.
 
 ## Backlog
