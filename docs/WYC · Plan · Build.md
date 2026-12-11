@@ -1,7 +1,7 @@
 # WYC · Plan · Build
 
 ## Being built
-- Privacy Policy page (branch privacy-page): Preview ready, waiting on your OK to go live.
+- Nothing right now.
 
 ## To-dos (founder)
 - Send the fund administrator's name and investor login link. Why: the Investor Portal page should send investors there. Next: Claude points the portal page at it.
@@ -27,3 +27,4 @@
 | GoDaddy DNS pointed at GitHub Pages (4 A records + www) | 2026-12-10 |
 | SEO and sharing: title, description, share card, schema, favicon, robots, sitemap, 404 | 2026-12-10 |
 | wycpartner.com live on HTTPS (domain verified with GitHub; www and http redirect to https) | 2026-12-10 |
+| Privacy Policy page live at /privacy/ (preliminary; Privacy link on home page) | 2026-12-10 |
