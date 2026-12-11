@@ -1,5 +1,8 @@
 -- Makes one existing Supabase user the portal admin. Run once, after schema.sql,
--- and after that person has accepted their invite and set a password.
+-- and after that person's account exists. Create it in Authentication → Users → Add user →
+-- Create new user (own email, own password, Auto Confirm ticked). Don't use "Send invitation"
+-- for this first account: the invite opens the website's set-password page, which stays
+-- closed until config.js is filled in.
 -- In Supabase → SQL Editor: replace the email below with the admin's own email, then Run.
 -- (Change it only in the SQL Editor. Never save a real email into this file in the repo.)
 
