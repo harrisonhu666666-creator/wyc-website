@@ -4,7 +4,7 @@ WYC Capital is a quantitative fund that trades volatility. This repo is its publ
 
 ## What exists
 - **Home page** (`index.html`, `style.css`, `weave.js`): one centred logo, three links (Contact, Investor Portal, Privacy), copyright. Contact opens an email to harrisonh@wyccapital.com. Layout follows dragoneer.com: quiet, nothing else on the page.
-- **Investor Portal** (`investor-portal/`): calm still linear gradient in the site colours, still logo, Day/Night switch; no texture or glitch. Pages: sign-in, Forgot password, set-password (opened from invite and reset links), the investor's documents (download only their own, by 60-second private links), and an admin page (invite an investor, upload a statement for one investor, list investors and documents, make a new-password link). Sign-in lasts for the browser tab. Logic in `app.js`; connection settings in `config.js`. While `config.js` is empty the portal stays closed and says online access is not open yet.
+- **Investor Portal** (`investor-portal/`): calm still linear gradient in the site colours, still logo, Day/Night switch; no texture or glitch. Pages: sign-in, Forgot password, set-password (opened from invite and reset links), the investor's documents (download only their own, by 60-second private links), and an admin page (invite an investor, upload a statement for one investor, list investors and documents, make a new-password link). Sign-in lasts for the browser tab. Logic in `app.js`; connection settings in `config.js`. If `config.js` is ever emptied, the portal closes and says online access is not open yet.
 - **Investor login service**: Supabase (free tier), outside this repo. `supabase/schema.sql` sets up the tables (`profiles`, `documents`), the private `statements` file bucket and the Row Level Security rules: an investor reads only their own rows and files, the admin reads and writes all, signed-out visitors read nothing. `supabase/make-admin.sql` makes the admin. `supabase/functions/invite-investor/` is the Edge Function that creates investor accounts; only the admin can call it, and the secret key stays in Supabase.
 - **Privacy Policy** (`privacy/`): preliminary website privacy policy (not yet reviewed by a lawyer), in the Investor Portal's calm look. Structure follows the short website policies of top quant firms (e.g. Renaissance): collection, use, sharing, cookies (none), investors, transfers, security, retention, rights, children, links, changes, contact. Original wording that matches how this site actually works.
 - **Logo**: the real WYC logo (`assets/wyc-logo-source.jpg`), traced into a two-colour mask (`assets/logo-mask.js`: purple mark, black words) so the code can redraw it as texture.
@@ -30,9 +30,10 @@ WYC Capital is a quantitative fund that trades volatility. This repo is its publ
 - Theme defaults to the visitor's local time; they can switch, and the next visit follows their clock again.
 - Investor accounts: Harrison Hu is the admin; each investor sees only their own account. Login runs on Supabase's free tier, invite-only (no public sign-ups).
 - Sign-in field is labelled "Email": Supabase signs investors in with their email address.
-- The Supabase project URL and publishable key are public in `investor-portal/config.js`. It stays empty until the founder creates the project and sends the two values.
+- The Supabase project `wyc-portal` URL and publishable key are public in `investor-portal/config.js`.
 - No email-sending service: Harrison sends invite and new-password links himself from harrisonh@wyccapital.com. The admin page hands him the link ("give me the link" is ticked by default).
-- Supabase region is West US (North California), so investor data is stored in the United States.
+- Supabase region is East US (Ohio), so investor data is stored in the United States.
+- Supabase free tier: the project pauses after about 7 days with no use (signing in wakes it up), and there are no automatic backups.
 - Privacy: publish a preliminary policy now, written in the style of top quant firms' policies.
 
 ## Hosting

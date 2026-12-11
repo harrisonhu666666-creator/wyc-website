@@ -1,14 +1,13 @@
 # WYC · Plan · Build
 
 ## Being built
-- Investor login on Supabase free (builder chat wyc-investor-login, branch claude/investor-login-f14e6d): Being built. Decided 2026-12-11: label Email; project URL + publishable key public (OK'd); you email invite/reset links yourself; region West US.
+- Nothing right now.
 
 ## To-dos (founder)
-- Create the Supabase account and the free project `wyc-portal` (region West US, California); you type your own passwords. Why: the login runs there, not on GitHub. Next: Claude does the remaining setup in the Browser pane with your OK, then a preview.
 - Have a lawyer review the Privacy Policy. Why: it is preliminary. Next: Claude updates the text with their edits.
 
 ## Backlog
-- Investor login: admin (Harrison Hu) adds investors and uploads statements; each investor sets their own password and sees only their own account.
+- Nothing right now.
 
 ## Done
 | What | When |
@@ -28,3 +27,4 @@
 | SEO and sharing: title, description, share card, schema, favicon, robots, sitemap, 404 | 2026-12-10 |
 | wycpartner.com live on HTTPS (domain verified with GitHub; www and http redirect to https) | 2026-12-10 |
 | Privacy Policy page live at /privacy/ (preliminary; Privacy link on home page) | 2026-12-10 |
+| Investor login live on Supabase free (project wyc-portal, East US): invite-only, admin page, each investor sees only their own statements; tested end-to-end | 2026-12-11 |
