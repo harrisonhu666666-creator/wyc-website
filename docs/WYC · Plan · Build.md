@@ -1,7 +1,7 @@
 # WYC · Plan · Build
 
 ## Being built
-- Investor login on Supabase free (builder chat wyc-investor-login, branch investor-login): Being built.
+- Investor login on Supabase free (builder chat wyc-investor-login, branch claude/investor-login-f14e6d): Being built.
 
 ## To-dos (founder)
 - Create the Supabase account and project yourself when the builder asks (free; you set your own password). Why: the login runs there, not on GitHub. Next: builder gives exact clicks.
