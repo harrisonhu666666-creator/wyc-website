@@ -1,10 +1,10 @@
 # WYC · Plan · Build
 
 ## Being built
-- Nothing right now.
+- Investor login on Supabase free (builder chat wyc-investor-login, branch investor-login): Being built.
 
 ## To-dos (founder)
-- Choose how investor login is built (Supabase free vs keep contact-only for now). Why: you are the admin and investors need their own accounts; passwords can't live on the public site. Next: Claude builds a preview in a builder chat.
+- Create the Supabase account and project yourself when the builder asks (free; you set your own password). Why: the login runs there, not on GitHub. Next: builder gives exact clicks.
 - Have a lawyer or the administrator's compliance team review the Privacy Policy. Why: it is preliminary. Next: Claude updates the text with their edits.
 
 ## Backlog
