@@ -1,5 +1,5 @@
-/* Investor Portal: still logo (no animation), Day/Night switch, and the sign-in form.
-   The site is static, so there is no account system yet: the form sends nothing anywhere and keeps nothing. */
+/* Investor Portal, every page: still logo (no animation), Day/Night switch, footer year.
+   Sign-in and accounts live in app.js. */
 (function(){
 'use strict';
 const root=document.documentElement, LOGO=window.WYC_LOGO, cv=document.getElementById('logo');
@@ -7,7 +7,7 @@ const COL={ light:{mark:[82,0,255], word:[14,10,26]}, dark:{mark:[124,86,255], w
 let img=null;
 
 function drawLogo(){
-  if(!img) return;
+  if(!img||!cv) return;
   const dpr=Math.min(window.devicePixelRatio||1,2), w=Math.round(cv.clientWidth*dpr), h=Math.round(cv.clientHeight*dpr);
   if(!w||!h) return;
   cv.width=w; cv.height=h;
@@ -27,15 +27,5 @@ btns.forEach(b=>b.addEventListener('click',()=>{ const v=b.dataset.set; try{ ses
   root.setAttribute('data-theme',v); mark(); drawLogo(); }));
 mark();
 
-// sign-in: placeholder until investor accounts exist
-const form=document.getElementById('signin'), msg=document.getElementById('msg');
-if(form) form.addEventListener('submit',e=>{
-  e.preventDefault();
-  const u=form.username.value.trim(), p=form.password.value;
-  if(!u||!p){ msg.textContent='Enter your username and password.'; return; }
-  form.password.value='';
-  msg.textContent='Online access is not open yet. Please contact us for your statements.';
-});
-
-document.getElementById('year').textContent=new Date().getFullYear();
+const yr=document.getElementById('year'); if(yr) yr.textContent=new Date().getFullYear();
 })();
