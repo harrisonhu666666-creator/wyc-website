@@ -55,7 +55,7 @@ form{width:100%;display:flex;flex-direction:column;gap:22px;text-align:left}
 .go:disabled{opacity:.6;cursor:default}
 .panel.wide{max-width:640px}
 .panel.wide .sub{margin-bottom:28px}
-h2{align-self:stretch;margin:44px 0 14px;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);text-align:left}
+.panel h2{align-self:stretch;margin:44px 0 14px;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);text-align:left}
 .block{width:100%;text-align:left}
 form.block{gap:18px}
 .field select{font:inherit;font-size:16px;color:var(--ink);background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238a80a8' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 2px center;padding-right:24px!important;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0 9px;outline:none;-webkit-appearance:none;appearance:none;cursor:pointer;transition:border-color .35s ease}
@@ -88,6 +88,6 @@ form.block{gap:18px}
 @media (max-width:640px){ .row{flex-direction:column;align-items:flex-start;gap:10px} .panel.wide .logo{margin-bottom:28px} }
 
 /* theme switch: everything cross-fades */
-html,body,.back,.field input,.field select,.go,.ghost,.help,.foot,h1,h2,.sub,.row,.rows,.row-title,.row-meta{transition:background .6s ease,color .6s ease,border-color .6s ease}
+html,body,.back,.field input,.field select,.go,.ghost,.help,.foot,h1,.panel h2,.sub,.row,.rows,.row-title,.row-meta{transition:background .6s ease,color .6s ease,border-color .6s ease}
 @media (max-width:640px){ .back{left:16px;top:18px} .session{right:14px;top:14px} .session button{padding:8px 12px} .logo{width:180px;margin-bottom:36px} }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
