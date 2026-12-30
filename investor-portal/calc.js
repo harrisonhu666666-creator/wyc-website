@@ -8,6 +8,7 @@
    Rules
      - Gain = value − money in + money out. A deposit is never a gain.
      - Nothing is invented: between two recorded values the only thing added is money that really moved.
+     - A month gets a return only when it has a value near its start and its end. A longer or shorter stretch keeps its own dates.
      - Return is time-weighted: worked out between each pair of recorded values, then multiplied together.
        Money that moves between two values counts for the days it was there (Modified Dietz): money added from
        the start of its day, money taken out until the end of its day.
@@ -19,7 +20,7 @@
 })(typeof self !== 'undefined' ? self : this, function(){
 'use strict';
 
-const DAY = 86400000;
+const DAY = 86400000, NEAR = 4;                            // how many days from a month's end a value may be and still close that month
 const toDay = (iso) => Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / DAY);
 const toIso = (day) => new Date(day * DAY).toISOString().slice(0, 10);
 const monthOf = (day) => { const d = new Date(day * DAY); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -82,19 +83,33 @@ function account(input){
     stretches.push({ ...stretch(q ? q.value : 0, p.value, q ? q.day : p.day, p.day, flows), at: p.day, recorded: p.recorded });
   });
 
-  // Months, from recorded values. A month with no recorded value has no return (null).
-  const months = [];
-  const lastDay = series[series.length - 1].day;
-  let mark = first;                                       // last recorded day so far, for comparing ETH over the same days
-  for(let m = monthOf(first); m <= monthOf(lastDay); m++){
-    const list = stretches.filter((s) => monthOf(s.at) === m), end = Math.min(monthEnd(m), lastDay);
-    const start = months.length ? months[months.length - 1].end : 0, close = at(end);
-    const inMonth = moves.filter((x) => monthOf(x.day) === m), net = cents(sum(inMonth, (x) => x.net));
-    const known = list.filter((s) => s.recorded || s.gain), has = known.length > 0, to = has ? Math.max(...known.map((s) => s.at)) : mark;   // taking out more than the last value also shows a gain
-    months.push({ m, start, in: cents(sum(inMonth.filter((x) => x.net > 0), (x) => x.net)), out: cents(-sum(inMonth.filter((x) => x.net < 0), (x) => x.net)), net,
-      gain: cents(close - start - net), end: close, r: has ? chain(list) : null, from: mark, to, open: m === monthOf(today) });
-    mark = to;
+  /* Rows of the month table, cut at recorded values. A row is a month only when the account has a value within
+     NEAR days of both the start and the end of that month (the first deposit counts as a value). Anything else keeps
+     its own dates, m is null, and it is never counted or averaged as a month. */
+  const lastDay = series[series.length - 1].day, now = monthOf(today), near = (day, m) => Math.abs(day - monthEnd(m)) <= NEAR;
+  // With two funds, a day only counts when every fund that holds money has a value close to it.
+  const fresh = (f, day) => fundAt(f, day) === 0 || f.values.some((v) => v.day <= day && v.day >= day - NEAR) || f.moves.some((m) => m.net > 0 && m.day <= day && m.day >= day - NEAR && fundAt(f, m.day - 1) === 0);
+  const marks = series.filter((p) => (p.recorded || p.day === first) && funds.every((f) => fresh(f, p.day))).map((p) => p.day), cuts = [first, ...emptied];
+  for(let m = monthOf(first) - 1; m <= monthOf(lastDay); m++){
+    const close = monthEnd(m), late = (d) => moves.some((x) => x.day > close && x.day <= d) ? 9 : 0;   // rather not a day that already holds next month's money
+    const best = marks.filter((d) => near(d, m)).sort((a, b) => Math.abs(a - close) + late(a) - Math.abs(b - close) - late(b) || a - b)[0]; if(best === undefined) continue;
+    const next = recorded.find((d) => d > best) ?? Infinity;                             // money that moved after that value but before the month ended stays in its month
+    cuts.push(Math.max(best, ...moves.filter((x) => x.day <= close && x.day < next).map((x) => x.day)));
   }
+  if(lastRec !== null && monthOf(lastRec) !== monthOf(lastDay)) cuts.push(lastRec);
+  cuts.push(lastDay);
+  const ends = [...new Set(cuts)].filter((d) => d > first).sort((a, b) => a - b), months = [];
+  if(!ends.length) ends.push(first);
+  let begin = first, valued = first;                         // where this row starts, and the last day with a known value (ETH is compared from there)
+  ends.forEach((end, i) => {
+    const inside = (day) => day <= end && (i ? day > begin : true), list = stretches.filter((s) => inside(s.at)), mine = moves.filter((x) => inside(x.day));
+    const start = i ? at(begin) : 0, close = at(end), net = cents(sum(mine, (x) => x.net)), known = list.filter((s) => s.recorded || s.gain);   // taking out more than the last value also shows a gain
+    const starts = near(begin, monthOf(begin)) ? monthOf(begin) + 1 : near(begin, monthOf(begin) - 1) ? monthOf(begin) : null;   // the month that begins here
+    const open = monthOf(end) === now && (starts === now || (!i && monthOf(first) === now)), whole = !open && starts !== null && starts < now && near(end, starts), to = known.length ? Math.max(...known.map((s) => s.at)) : valued;
+    months.push({ m: open ? now : whole ? starts : null, open, whole, start, in: cents(sum(mine.filter((x) => x.net > 0), (x) => x.net)), out: cents(-sum(mine.filter((x) => x.net < 0), (x) => x.net)), net,
+      gain: cents(close - start - net), end: close, r: known.length ? chain(list) : null, from: valued, to, first: begin, last: end });
+    begin = end; valued = to;
+  });
 
   // This week: against the value about 7 days before the last one. If the last one is old, it is no longer "this week".
   let week = null;
@@ -123,7 +138,7 @@ function account(input){
   };
 }
 
-// The biggest drop from a month-end high to a later low.
+// The biggest drop from a high to a later low, at the ends of the rows. Long stretches count here too: leaving them out could hide a fall.
 function worstFall(rs){
   let v = 1, top = 1, w = 0;
   for(const r of rs){ v *= 1 + r; top = Math.max(top, v); w = Math.min(w, v / top - 1); }
@@ -144,7 +159,7 @@ function eth(acc, prices){
     line.push({ day: d, before, value: units * p });
   }
   const months = acc.months.map((m) => m.r === null ? null : m.to === m.from ? 0 : move(m.from, m.to));
-  const done = acc.months.map((m, i) => ({ r: m.r, e: months[i], open: m.open })).filter((x) => !x.open && x.r !== null && x.e !== null);
+  const done = acc.months.map((m, i) => ({ r: m.r, e: months[i], whole: m.whole })).filter((x) => x.whole && x.r !== null && x.e !== null);
   const side = (list) => list.length ? { n: list.length, me: sum(list, (x) => x.r) / list.length, eth: sum(list, (x) => x.e) / list.length } : null;
   return { line, months, total: move(acc.first, acc.updated), week: move(acc.week.from, acc.week.to), worst: worstFall(months.filter((r) => r !== null)),
     up: side(done.filter((x) => x.e > 0)), down: side(done.filter((x) => x.e < 0)) };

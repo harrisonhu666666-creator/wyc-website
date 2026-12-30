@@ -42,7 +42,8 @@ const PEOPLE = [
   { key: 'd', name: 'Robin Hale', shows: 'first week', every: 1, funds: { 0: [0, 0, 0, 0, 0, 0, 3] }, moves: [['2026-12-22', 0, 10000]] },
   { key: 'e', name: 'Taylor Brooks', shows: 'money in, no value yet', every: 0, funds: { 0: [0, 0, 0, 0, 0, 0, 0] }, moves: [['2026-12-29', 0, 15000]] },
   { key: 'f', name: 'Jamie Fox', shows: 'nothing yet', every: 0, funds: {}, moves: [], blank: true },
-  { key: 'g', name: 'Morgan Ellis', shows: 'mid-month deposit, a withdrawal, few values', every: 7, funds: { 0: [2, 3.1, -1.4, 4.2, 1.1, -2.2, 2.4] }, moves: [['2026-06-08', 0, 40000], ['2026-08-13', 0, 10000], ['2026-11-18', 0, -15000]] }
+  { key: 'g', name: 'Morgan Ellis', shows: 'mid-month deposit, a withdrawal, few values', every: 7, funds: { 0: [2, 3.1, -1.4, 4.2, 1.1, -2.2, 2.4] }, moves: [['2026-06-08', 0, 40000], ['2026-08-13', 0, 10000], ['2026-11-18', 0, -15000]] },
+  { key: 'h', name: 'Sam Rivers', shows: 'months with no values', every: 1, only: ['2026-10-01', '2026-10-31', '2026-11-30'], funds: { 0: [2, 5, 4, 3, -3, 4, 0] }, moves: [['2026-06-15', 0, 30000]] }
 ];
 
 function build(words){
@@ -59,6 +60,7 @@ function build(words){
       if(!p.every) continue;
       const g = growth(p.funds[f], +f ? 0.026 : 0.012, +f), mine = p.moves.filter((m) => m[1] === +f), from = day(mine[0][0]);
       for(let d = M[7]; d >= from; d -= p.every){
+        if(p.only && !p.only.includes(iso(d))) continue;
         if((d === from && p.every > 1) || (p.gaps && d < M[7] && seed(d) > 0.1)) continue;
         // money added is worth what it was on its day; money taken out leaves at that day's value
         const v = mine.filter((m) => day(m[0]) <= d).reduce((s, m) => s + m[2] * g.get(d) / g.get(day(m[0])), 0);

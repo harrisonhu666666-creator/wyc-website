@@ -142,6 +142,7 @@ async function start(ctx){
   const V = { ...ctx, ...d, acc, now: C.toDay(ctx.today), fundName: (x) => { const f = d.funds.find((y) => y.id === x); return f && !open(f.name) ? f.name : 'Your fund'; }, email: d.profile.email || (viewId ? '' : who.user.email) };
   // Every balance and return is counted before WYC takes its share of profit, and the page says so beside each one.
   const cut = V.terms.investor_share == null ? null : 100 - V.terms.investor_share; V.before = cut === 0 ? '' : 'efore WYC’s ' + (cut === null ? '' : plain(cut) + '% ') + 'share of profit';
+  V.weekly = acc.state === 'live' && acc.week.kind !== 'longer'; show('weekly', V.weekly);   // only say "every week" when it is true
   V.name = d.profile.full_name || V.email; V.latest = d.docs.filter((x) => x.kind === 'statement').sort((a, b) => periodOf(b) - periodOf(a))[0];
 
   // ETH prices usually arrive with the account. If they are slow, the page opens and they join when ready.
@@ -360,9 +361,10 @@ function performancePage(V, eth){
   document.querySelectorAll('[data-need="eth"]').forEach((x) => { x.hidden = !eth; });
   show('pf-wait', !live); say('eth-source', !live ? '' : eth ? 'ETH prices: Binance Spot ETHUSDT daily closes, over the same days as your recorded values.' : 'ETH prices are not available right now.');
   if(!live) return;
-  const list = acc.months.map((m, i) => ({ ...m, e: eth ? eth.months[i] : null })), last = list.filter((m) => m.r !== null).slice(-6), sameYear = new Set(list.map((m) => Math.floor(m.m / 12))).size === 1;
-  const name = (m) => MON[m.m % 12];
-  say('bars-t', (last.length === 1 ? 'Your first month' : 'Last ' + last.length + ' months') + (eth ? ', you and ETH' : ''));
+  const list = acc.months.map((m, i) => ({ ...m, e: eth ? eth.months[i] : null })), last = list.filter((m) => m.m !== null && m.r !== null).slice(-6), odd = list.some((m) => m.m === null), sameYear = parts(acc.first).y === parts(V.now).y;
+  const name = (m) => m.m === null ? (sameYear ? short : mid)(m.first) + ' to ' + (sameYear ? short : mid)(m.last) : MON[m.m % 12];
+  $('bars').closest('section').hidden = !last.length;
+  say('bars-t', (last.length === 1 ? (list.length === 1 ? 'Your first month' : 'Latest month') : 'Last ' + last.length + ' months') + (eth ? ', you and ETH' : ''));
   const up = Math.max(0.02, ...last.flatMap((m) => [m.r, m.e || 0])), dn = Math.max(0.02, ...last.flatMap((m) => [-m.r, -(m.e || 0)])), k = Math.min(162 / up, 132 / dn);
   const stick = (v, color) => { const i = h('i'); i.style.height = Math.max(0, v * k) + 'px'; i.style.background = color; return i; };
   $('bars').replaceChildren(...last.map((m) => h('div', 'month',
@@ -370,20 +372,20 @@ function performancePage(V, eth){
     h('p', null, h('span', null, name(m).slice(0, 3)), h('b', null, pct(m.r)), eth ? h('span', null, m.e === null ? '–' : pct(m.e)) : null))));
   $('bars').setAttribute('aria-label', 'Monthly return. ' + last.map((m) => name(m) + ': you ' + pct(m.r) + (m.e !== null ? ', ETH ' + pct(m.e) : '')).join('. '));
 
-  const full = list.filter((m) => !m.open && m.r !== null);
+  const full = list.filter((m) => m.whole && m.r !== null);
   const stat = (a, b, c) => h('div', 'stat', h('div', null, h('span', null, a), h('b', null, b)), h('span', 'small', c));
   $('since').replaceChildren(...[
     stat('Your return', pct(acc.twr), (V.before ? 'B' + V.before + '. ' : '') + 'Ignores when you added money, so it can differ from the Overview.'),
     eth && eth.total !== null ? stat('ETH over the same time', pct(eth.total), 'What holding ETH would have done.') : null,
     full.length ? stat('Months that gained', full.filter((m) => m.r > 0).length + ' of ' + full.length, 'How often you finished a month higher.') : null,
-    stat('Your worst fall', acc.worst < 0 ? pct(acc.worst) : 'None yet', 'From a month-end high to the low after it.' + (eth && eth.worst < 0 ? ' ETH: ' + pct(eth.worst) + '.' : ''))].filter(Boolean));
+    stat('Your worst fall', acc.worst < 0 ? pct(acc.worst) : 'None yet', (odd ? 'From a high to the low after it, using the rows below.' : 'From a month-end high to the low after it.') + (eth && eth.worst < 0 ? ' ETH: ' + pct(eth.worst) + '.' : ''))].filter(Boolean));
 
   const side = (title, s) => { if(!s) return null; const max = Math.max(0.3, Math.abs(s.me), Math.abs(s.eth)), c = h('section', 'card', h('div', 'stack6', h('h2', null, title), h('p', 'small', s.n === 1 ? '1 month' : 'Average of ' + count(s.n, 'month'))), h('div', 'stack16', bar('Your account', s.me, max, 'var(--s1)'), bar('ETH', s.eth, max, 'var(--eth)'))); c.style.gap = '20px'; return c; };
   $('sides').replaceChildren(...(eth ? [side('When ETH went up', eth.up), side('When ETH went down', eth.down)] : []).filter(Boolean));
 
-  say('months-n', V.before ? 'Returns, gains and balances are b' + V.before + '.' : '');
+  say('months-n', [V.before ? 'Returns, gains and balances are b' + V.before + '.' : '', odd ? 'A row with two dates is longer or shorter than a month, so it is not counted as one.' : ''].filter(Boolean).join(' '));
   const outs = acc.out > 0, cols = ['Month', 'Started with', outs ? 'Added or taken out' : 'Money added', 'Return', 'Gain or loss', 'Ended with', ...(eth ? ['ETH', 'You minus ETH'] : [])];
-  table('months', cols, list.slice().reverse().map((m) => [name(m) + (sameYear ? '' : ' ' + Math.floor(m.m / 12)) + (m.open ? ' so far' : ''), usd2(m.start), m.net ? (outs ? sUsd2(m.net) : usd2(m.net)) : '–', m.r === null ? '–' : pct(m.r), m.r === null ? '–' : sUsd2(m.gain), usd2(m.end),
+  table('months', cols, list.slice().reverse().map((m) => [name(m) + (sameYear || m.m === null ? '' : ' ' + Math.floor(m.m / 12)) + (m.open ? ' so far' : ''), usd2(m.start), m.net ? (outs ? sUsd2(m.net) : usd2(m.net)) : '–', m.r === null ? '–' : pct(m.r), m.r === null ? '–' : sUsd2(m.gain), usd2(m.end),
     ...(eth ? [m.e === null ? '–' : pct(m.e), m.e === null || m.r === null ? '–' : pct(m.r - m.e).replace('%', ' pts')] : [])]), 5);
 }
 function table(id, cols, rows, strong){
@@ -431,7 +433,7 @@ function accountPage(V){
     say('split-t', 'On a $1,000 profit, ' + usd(share * 10) + ' is yours and ' + usd(1000 - share * 10) + ' goes to WYC.'); say('split-n', done(t.profit_note)); show('split-n', !!done(t.profit_note));
   }
   const n = acc.unlocks[0], rows = facts([['Lock-up', t.lock_months == null ? '' : t.lock_months === 0 ? 'None' : count(t.lock_months, 'month') + ' per deposit'], ['Next unlock', has && t.lock_months != null ? (n ? mid(n.day) : 'None') : ''], ['Notice to withdraw', noticeText(t)],
-    ['Paid after notice ends', t.paid_days == null ? '' : 'Within ' + count(t.paid_days, 'business day')], ['Account updated', 'Every week'], ['Monthly statement', t.statement_days == null ? '' : 'Within ' + count(t.statement_days, 'business day')]]);
+    ['Paid after notice ends', t.paid_days == null ? '' : 'Within ' + count(t.paid_days, 'business day')], ...(V.weekly ? [['Account updated', 'Every week']] : acc.updated != null ? [['Last updated', mid(acc.updated)]] : []), ['Monthly statement', t.statement_days == null ? '' : 'Within ' + count(t.statement_days, 'business day')]]);
   $('terms').replaceChildren(...rows);
   $('details').replaceChildren(...facts([['Name', V.name], ['Funds', fundsIn.join(', ')], ['Email', V.email], ['Paid out in', t.payout_in]]));
   table('moves', ['Date', 'What', 'Fund', 'Amount', 'Unlocks'], has ? acc.moves.slice().reverse().map((m) => [mid(m.day), m.net > 0 ? 'Money in' : 'Money out', V.fundName(m.fund_id), usd(m.amount), m.net < 0 ? '–' : m.unlock_on && C.toDay(m.unlock_on) > V.now ? mid(C.toDay(m.unlock_on)) : 'Unlocked']) : [['No money in or out yet']]);
