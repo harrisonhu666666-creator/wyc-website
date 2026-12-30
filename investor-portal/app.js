@@ -325,11 +325,11 @@ function closedPortal(){
       const u = form.username.value.trim(), p = form.password.value;
       if(!u || !p){ say(msg, 'Enter your email and password.'); return; }
       form.password.value = '';
-      say(msg, 'Online access is not open yet. Please contact us for your statements.');
+      say(msg, 'Online access is not open yet. Please contact us about your account.');
     });
     return;
   }
   document.querySelectorAll('form').forEach((f) => { f.hidden = true; });
-  say(msg, 'Online access is not open yet. Please contact us for your statements.');
+  say(msg, 'Online access is not open yet. Please contact us about your account.');
 }
 })();
