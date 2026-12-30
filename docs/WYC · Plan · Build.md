@@ -1,7 +1,7 @@
 # WYC · Plan · Build
 
 ## Being built
-- Investor dashboard: look approved, being built into the Investor Portal. Updated every week, smooth motion on every click, live ETH/USDT price from Binance. Next: preview for the founder's OK, then live.
+- Investor dashboard: look approved, being built into the Investor Portal. Account values fill in by themselves every day (no typing; data source being settled), smooth motion on every click, live ETH/USDT price from Binance. Next: preview for the founder's OK, then live.
 
 ## To-dos (founder)
 - Have a lawyer review the Privacy Policy. Why: it is preliminary. Next: Claude updates the text with their edits.
