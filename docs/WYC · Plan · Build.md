@@ -1,7 +1,7 @@
 # WYC · Plan · Build
 
 ## Being built
-- Nothing right now.
+- Investor dashboard: preview ready (design only, in Claude Design). Next: founder's OK on the look, then build it into the portal.
 
 ## To-dos (founder)
 - Have a lawyer review the Privacy Policy. Why: it is preliminary. Next: Claude updates the text with their edits.
