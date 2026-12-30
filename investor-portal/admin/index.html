@@ -49,10 +49,18 @@
     </nav>
 
     <div class="tool" id="tool-values">
-      <h2>Last automatic update</h2>
-      <p class="lead" id="run-line"></p>
-      <p class="note" id="run-note"></p>
+      <h2>New values from your spreadsheet</h2>
+      <label class="drop" id="drop"><b>Drop the file here</b><span>or click to choose it. Excel (.xlsx) or CSV.</span><input id="file" type="file" accept=".xlsx,.csv" aria-describedby="file-note"></label>
+      <p class="note" id="file-note">It needs the columns Investor, Date and Value, and Fund for anyone in two funds. The file is read on this computer and is not uploaded. Nothing is saved until you press Save.</p>
       <p class="msg" id="values-msg" role="status" aria-live="polite"></p>
+      <div id="file-box" hidden>
+        <h2>Check before saving</h2>
+        <p class="lead" id="file-line"></p>
+        <p class="note" id="file-from"></p>
+        <ul class="warns" id="file-bad" hidden></ul>
+        <ul class="rows" id="file-rows"></ul>
+        <p class="bar left"><button type="button" class="go" id="file-save">Save</button> <button type="button" class="ghost quiet" id="file-cancel">Cancel</button></p>
+      </div>
       <div id="check-box" hidden>
         <h2>Needs a look</h2>
         <ul class="rows" id="check-rows"></ul>
@@ -186,6 +194,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="/investor-portal/config.js"></script>
 <script src="/investor-portal/calc.js"></script>
+<script src="/investor-portal/admin/columns.js"></script>
+<script src="/investor-portal/admin/sheet.js"></script>
 <script src="/investor-portal/admin/admin.js"></script>
 <script src="/investor-portal/app.js"></script>
 </body>

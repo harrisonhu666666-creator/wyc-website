@@ -48,8 +48,7 @@ const PEOPLE = [
 function build(words){
   const db = { profiles: [{ id: uid(1), full_name: 'Demo Admin', email: 'admin@example.com', role: 'admin', created_at: '2026-06-01T09:00:00Z' }],
     funds: words.funds.map((f, i) => ({ id: 'fund-' + (i + 1), sort: i, ...f })), portal_content: [{ key: 'strategy', value: words.strategy }, { key: 'note', value: words.note }],
-    documents: [], money_moves: [], account_values: [], investor_terms: [],
-    value_imports: [{ id: uid(2), ran_at: '2026-12-29T04:05:00Z', source: 'Sample source', saved: 6, kept: 0, error: '', held: [{ investor_id: uid(12), fund_id: 'fund-1', value_on: '2026-12-29', value: 187254, why: 'jump', expected: 18714.68 }] }] };
+    documents: [], money_moves: [], account_values: [], investor_terms: [] };
   let n = 100;
   PEOPLE.forEach((p, i) => {
     const id = uid(i + 10), first = p.name.split(' ')[0].toLowerCase();
@@ -63,7 +62,7 @@ function build(words){
         if((d === from && p.every > 1) || (p.gaps && d < M[7] && seed(d) > 0.1)) continue;
         // money added is worth what it was on its day; money taken out leaves at that day's value
         const v = mine.filter((m) => day(m[0]) <= d).reduce((s, m) => s + m[2] * g.get(d) / g.get(day(m[0])), 0);
-        db.account_values.push({ id: uid(n++), investor_id: id, fund_id: 'fund-' + (+f + 1), value_on: iso(d), value: Math.round(v * 100) / 100, source: 'automatic' });
+        db.account_values.push({ id: uid(n++), investor_id: id, fund_id: 'fund-' + (+f + 1), value_on: iso(d), value: Math.round(v * 100) / 100, source: 'file' });
       }
     }
     if(p.moves.length && p.every){
