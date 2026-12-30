@@ -54,6 +54,7 @@ WYC Capital is a quantitative fund that trades volatility. This repo is its publ
 - No email-sending service: Harrison sends invite and new-password links himself from harrisonh@wyccapital.com. The admin page hands him the link ("give me the link" is ticked by default).
 - Supabase region is East US (Ohio), so investor data is stored in the United States.
 - Supabase free tier: the project pauses after about 7 days with no use (signing in wakes it up), and there are no automatic backups.
+- The sign-in code (supabase-js 2.120.0) is served from our own site, in `investor-portal/vendor/`, so no outside company sees visitors when it loads. The pages check it against its official hash. Its licence sits next to it.
 - Privacy: the policy says that the account page loads ETH prices from Binance, which can see the visitor's IP address.
 - Privacy: publish a preliminary policy now, written in the style of top quant firms' policies.
 
