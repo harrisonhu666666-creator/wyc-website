@@ -222,3 +222,16 @@ span.small{line-height:1.35}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .foot>*{min-width:0}.demo-bar{min-width:0;max-width:100%}.demo-bar select{max-width:100%}
+
+/* Phone header: one row of controls and small chips that share rows, so the chart starts on the first screen */
+@media (max-width:680px){
+  .top{padding:14px 16px 0;gap:14px}
+  .top-row{gap:8px}.tools{display:contents}
+  .brand{margin-right:auto;padding:9.5px 0}.brand img{width:126px}
+  .switch.glassy button{min-width:44px;padding:0 12px}
+  #me{display:none}
+  .price{order:1;min-height:0;padding:6px 12px;font-size:13px}
+  .head{gap:6px}.head .k{font-size:16px}.head h1{font-size:46px}.head h1.words{font-size:34px}
+  .pills{gap:6px;margin-top:4px;min-height:0}.pills span{padding:7px 11px;font-size:13px}
+  .top-foot{gap:10px}.latest{margin-bottom:0}
+}

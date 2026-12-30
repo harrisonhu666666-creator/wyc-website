@@ -429,7 +429,7 @@ function accountPage(V){
     say('split-t', 'On a $1,000 profit, ' + usd(share * 10) + ' is yours and ' + usd(1000 - share * 10) + ' goes to WYC.'); say('split-n', done(t.profit_note)); show('split-n', !!done(t.profit_note));
   }
   const n = acc.unlocks[0], rows = facts([['Lock-up', t.lock_months == null ? '' : t.lock_months === 0 ? 'None' : count(t.lock_months, 'month') + ' per deposit'], ['Next unlock', has && t.lock_months != null ? (n ? mid(n.day) : 'None') : ''], ['Notice to withdraw', noticeText(t)],
-    ['Paid after notice ends', t.paid_days == null ? '' : 'Within ' + count(t.paid_days, 'business day')], ['Account updated', 'Every day'], ['Monthly statement', t.statement_days == null ? '' : 'Within ' + count(t.statement_days, 'business day')]]);
+    ['Paid after notice ends', t.paid_days == null ? '' : 'Within ' + count(t.paid_days, 'business day')], ['Account updated', 'Every week'], ['Monthly statement', t.statement_days == null ? '' : 'Within ' + count(t.statement_days, 'business day')]]);
   $('terms').replaceChildren(...rows);
   $('details').replaceChildren(...facts([['Name', V.name], ['Funds', fundsIn.join(', ')], ['Email', V.email], ['Paid out in', t.payout_in]]));
   table('moves', ['Date', 'What', 'Fund', 'Amount', 'Unlocks'], has ? acc.moves.slice().reverse().map((m) => [mid(m.day), m.net > 0 ? 'Money in' : 'Money out', V.fundName(m.fund_id), usd(m.amount), m.net < 0 ? '–' : m.unlock_on && C.toDay(m.unlock_on) > V.now ? mid(C.toDay(m.unlock_on)) : 'Unlocked']) : [['No money in or out yet']]);
