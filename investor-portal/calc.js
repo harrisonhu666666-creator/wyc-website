@@ -205,7 +205,7 @@ function workingDay(m, n){                                 // the n-th working d
   return day;
 }
 
-/* Check one new weekly value before it is saved. Returns { change, problem, warn }.
+/* Check one typed value before it is saved. Returns { change, problem, warn }.
    problem = cannot be saved. warn = looks unusual, save only after a second look. */
 function checkValue(input, limit = 0.1){
   const { value, on, today } = input, day = toDay(on);

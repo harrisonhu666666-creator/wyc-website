@@ -159,7 +159,7 @@ test('dates: adding months and counting working days', () => {
   assert.equal(C.toIso(C.workingDay(2027 * 12 + 0, 10)), '2027-01-15');
 });
 
-test('weekly check: normal, jump, deposit since, future, replaced, before the first deposit', () => {
+test('typed value check: normal, jump, deposit since, future, replaced, before the first deposit', () => {
   const base = { today: '2026-12-30', moves: [mv('2026-12-01', 1000)], values: [val('2026-12-21', 1100)] };
   assert.deepEqual(C.checkValue({ ...base, value: 1111, on: '2026-12-28' }).warn, []);
   near(C.checkValue({ ...base, value: 1111, on: '2026-12-28' }).change, 0.01);

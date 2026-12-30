@@ -96,13 +96,13 @@
         </section>
         <section class="card" style="flex:1 1 340px">
           <h2>Your money</h2>
-          <div class="stack6"><span class="small" id="gain-t"></span><div class="bigline"><span class="big" id="gain"></span><span class="tag" id="gain-p"></span></div></div>
+          <div class="stack6"><span class="small" id="gain-t"></span><div class="bigline"><span class="big" id="gain"></span><span class="tag" id="gain-p"></span></div><span class="small" id="gain-n"></span></div>
           <div class="stack10 push"><div class="inout"><div class="solid grow-x" id="bar-in"></div><div class="stripe"></div></div><div class="ends small"><span id="bar-a"></span><span id="bar-b"></span></div></div>
           <div class="facts" id="money-facts"></div>
         </section>
       </div>
       <div class="grid3" data-need="money">
-        <section class="card" id="week-card"><h2 id="week-t">This week</h2><div class="bigline"><span class="big" id="week-usd"></span><span class="tag" id="week-p"></span></div><div class="stack16 push" id="week-bars"></div><p class="small">Left of the line is a loss. Right is a gain.</p></section>
+        <section class="card" id="week-card"><h2 id="week-t">This week</h2><div class="bigline"><span class="big" id="week-usd"></span><span class="tag" id="week-p"></span></div><div class="stack16 push" id="week-bars"></div><p class="small" id="week-n"></p></section>
         <section class="card"><h2>Where your money is</h2><div class="where"><svg class="ring" id="ring" role="img" aria-label="Share of your account in each fund" width="140" height="140" viewBox="0 0 148 148"></svg><ul class="funds" id="fund-list"></ul></div>
           <button type="button" class="pill soft push start" data-go="strategy">What each fund does <svg class="ic" width="18" height="18"><use href="#i-next"/></svg></button></section>
         <section class="card"><h2>Taking money out</h2><div class="stack6"><span class="small">Available to request</span><span class="big" id="free"></span></div><div class="push lines-list" id="out-facts"></div><p class="small" id="out-note"></p></section>
@@ -121,7 +121,7 @@
         <section class="card tight" style="flex:1 1 340px"><h2>Since you joined</h2><div id="since"></div></section>
       </div>
       <div class="grid2" id="sides" data-need="live"></div>
-      <section class="card" data-need="live"><h2>Month by month</h2><div class="scroll" tabindex="0" role="region" aria-label="Month by month"><table class="t" id="months" style="--min:880px"></table></div></section>
+      <section class="card" data-need="live"><div class="stack6"><h2>Month by month</h2><p class="small" id="months-n"></p></div><div class="scroll" tabindex="0" role="region" aria-label="Month by month"><table class="t" id="months" style="--min:880px"></table></div></section>
       <p class="small under" id="eth-source"></p>
     </div>
 
@@ -167,7 +167,7 @@
     </div>
   </main>
 
-  <p class="small under" style="padding-top:8px">You could lose some or all of your money. Past performance does not guarantee future results. Your account is updated every week. Figures are reported by the manager and are not audited.</p>
+  <p class="small under" style="padding-top:8px">You could lose some or all of your money. Past performance does not guarantee future results. Your account is updated every day. Figures are reported by the manager and are not audited.</p>
   <footer class="foot"><span id="foot-l"></span><span>&copy; <span id="year">2026</span> WYC Capital</span></footer>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>

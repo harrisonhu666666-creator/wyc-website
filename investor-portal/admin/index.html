@@ -40,7 +40,7 @@
     </div>
 
     <nav class="tabs" id="tools" aria-label="Admin tools">
-      <button type="button" data-tool="week" aria-pressed="true">Weekly update</button>
+      <button type="button" data-tool="values" aria-pressed="true">Account values</button>
       <button type="button" data-tool="money" aria-pressed="false">Money in and out</button>
       <button type="button" data-tool="people" aria-pressed="false">Investors</button>
       <button type="button" data-tool="fix" aria-pressed="false">Correct a mistake</button>
@@ -48,16 +48,17 @@
       <button type="button" data-tool="docs" aria-pressed="false">Documents</button>
     </nav>
 
-    <div class="tool" id="tool-week">
-      <h2>Weekly update</h2>
-      <p class="note">Type what each account is worth at the end of the day. Empty boxes are skipped. Money added or taken out goes in first, under Money in and out.</p>
-      <form id="week" class="block" novalidate onsubmit="return false">
-        <label class="field short"><span>Date for every row</span><input id="week-date" type="date"></label>
-        <ul class="rows" id="week-rows"></ul>
-        <label class="check" id="week-tick" hidden><input type="checkbox" id="week-sure"> <span id="week-sure-t"></span></label>
-        <button type="submit" class="go" id="week-save" disabled>Save all</button>
-        <p class="msg" id="week-msg" role="status" aria-live="polite"></p>
-      </form>
+    <div class="tool" id="tool-values">
+      <h2>Last automatic update</h2>
+      <p class="lead" id="run-line"></p>
+      <p class="note" id="run-note"></p>
+      <p class="msg" id="values-msg" role="status" aria-live="polite"></p>
+      <div id="check-box" hidden>
+        <h2>Needs a look</h2>
+        <ul class="rows" id="check-rows"></ul>
+      </div>
+      <h2>Every account</h2>
+      <ul class="rows" id="value-rows"></ul>
     </div>
 
     <div class="tool" id="tool-money" hidden>

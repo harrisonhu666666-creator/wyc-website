@@ -11,7 +11,7 @@
 .tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:22px 28px;align-items:end}
 .field.short{max-width:220px}
-.field input,.field select,.week input{width:100%;min-width:0}
+.field input,.field select{width:100%;min-width:0}
 .field textarea{font:inherit;font-size:16px;line-height:1.45;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0 9px;outline:none;resize:vertical;field-sizing:content}
 .field textarea:focus{border-bottom-color:var(--line-on)}
 input[type=date]{color-scheme:light}
@@ -19,13 +19,7 @@ input[type=date]{color-scheme:light}
 .tool .go{align-self:flex-start;padding:13px 28px}
 .tool .msg{text-align:left}
 
-/* Weekly update rows */
-.week{display:grid;grid-template-columns:minmax(0,1fr) 150px 160px 84px;gap:6px 20px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
-.week input{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0 9px;outline:none}
-.week input:focus{border-bottom-color:var(--line-on)}
-.week .change{font-size:15px;text-align:right;font-variant-numeric:tabular-nums}
-.week .why{grid-column:1/-1;font-size:14px;line-height:1.4;color:var(--warn)}
-.week.warn input.amount{border-bottom-color:var(--warn)}
+.lead{margin:0 0 6px;font-size:24px;font-weight:500}
 :root{--warn:#A3123F}
 :root[data-theme="dark"]{--warn:#FF9DB5}
 .warns{list-style:none;margin:0;padding:14px 16px;border:1px solid var(--warn);border-radius:12px;font-size:14px;line-height:1.5;color:var(--warn)}
@@ -49,7 +43,6 @@ input[type=date]{color-scheme:light}
 .foot{text-align:center}
 @media (max-width:640px){
   .pair{grid-template-columns:1fr}
-  .week{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.week .row-text{grid-column:1/-1}.week .change{text-align:left}.week .change:empty{display:none}
   .item,.item.four{grid-template-columns:1fr;padding-bottom:14px;border-bottom:1px solid var(--line)}
   .row-actions{flex-wrap:wrap}
 }

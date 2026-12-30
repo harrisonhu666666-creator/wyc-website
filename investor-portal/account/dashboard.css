@@ -221,3 +221,4 @@ span.small{line-height:1.35}
   .t td::before{content:attr(data-l);color:var(--ink2);font-weight:400}.t td:first-child::before{content:none}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.foot>*{min-width:0}.demo-bar{min-width:0;max-width:100%}.demo-bar select{max-width:100%}

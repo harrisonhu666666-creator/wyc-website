@@ -37,18 +37,19 @@ function growth(ret, amp, z){
 }
 const PEOPLE = [
   { key: 'a', name: 'Alex Morgan', shows: 'daily values, one fund', every: 1, funds: { 0: [5, -2.5, 8, 3.5, -2, 4, 1.5] }, moves: [['2026-06-01', 0, 25000]] },
-  { key: 'b', name: 'Jordan Lee', shows: 'weekly values, two funds, one locked', every: 7, payout: 'USDT', funds: { 0: [0, 0, 0, 3.5, -2, 4, 1.5], 1: [0, 0, 0, 0, 0, 9, -2.5] }, moves: [['2026-09-01', 0, 50000], ['2026-11-01', 1, 20000]] },
-  { key: 'c', name: 'Casey Quinn', shows: 'overall loss while locked', every: 7, lock: 3, funds: { 0: [0, 0, 0, 0, -3, -6, 1.2] }, moves: [['2026-10-15', 0, 20000]] },
-  { key: 'd', name: 'Robin Hale', shows: 'first week, one value', every: 7, funds: { 0: [0, 0, 0, 0, 0, 0, 3] }, moves: [['2026-12-22', 0, 10000]] },
+  { key: 'b', name: 'Jordan Lee', shows: 'two funds, one locked', every: 1, payout: 'USDT', funds: { 0: [0, 0, 0, 3.5, -2, 4, 1.5], 1: [0, 0, 0, 0, 0, 9, -2.5] }, moves: [['2026-09-01', 0, 50000], ['2026-11-01', 1, 20000]] },
+  { key: 'c', name: 'Casey Quinn', shows: 'overall loss while locked, some days missing', every: 1, gaps: true, lock: 3, funds: { 0: [0, 0, 0, 0, -3, -6, 1.2] }, moves: [['2026-10-15', 0, 20000]] },
+  { key: 'd', name: 'Robin Hale', shows: 'first week', every: 1, funds: { 0: [0, 0, 0, 0, 0, 0, 3] }, moves: [['2026-12-22', 0, 10000]] },
   { key: 'e', name: 'Taylor Brooks', shows: 'money in, no value yet', every: 0, funds: { 0: [0, 0, 0, 0, 0, 0, 0] }, moves: [['2026-12-29', 0, 15000]] },
   { key: 'f', name: 'Jamie Fox', shows: 'nothing yet', every: 0, funds: {}, moves: [], blank: true },
-  { key: 'g', name: 'Morgan Ellis', shows: 'mid-month deposit and a withdrawal', every: 7, funds: { 0: [2, 3.1, -1.4, 4.2, 1.1, -2.2, 2.4] }, moves: [['2026-06-08', 0, 40000], ['2026-08-13', 0, 10000], ['2026-11-18', 0, -15000]] }
+  { key: 'g', name: 'Morgan Ellis', shows: 'mid-month deposit, a withdrawal, few values', every: 7, funds: { 0: [2, 3.1, -1.4, 4.2, 1.1, -2.2, 2.4] }, moves: [['2026-06-08', 0, 40000], ['2026-08-13', 0, 10000], ['2026-11-18', 0, -15000]] }
 ];
 
 function build(words){
   const db = { profiles: [{ id: uid(1), full_name: 'Demo Admin', email: 'admin@example.com', role: 'admin', created_at: '2026-06-01T09:00:00Z' }],
     funds: words.funds.map((f, i) => ({ id: 'fund-' + (i + 1), sort: i, ...f })), portal_content: [{ key: 'strategy', value: words.strategy }, { key: 'note', value: words.note }],
-    documents: [], money_moves: [], account_values: [], investor_terms: [] };
+    documents: [], money_moves: [], account_values: [], investor_terms: [],
+    value_imports: [{ id: uid(2), ran_at: '2026-12-29T04:05:00Z', source: 'Sample source', saved: 6, kept: 0, error: '', held: [{ investor_id: uid(12), fund_id: 'fund-1', value_on: '2026-12-29', value: 187254, why: 'jump', expected: 18714.68 }] }] };
   let n = 100;
   PEOPLE.forEach((p, i) => {
     const id = uid(i + 10), first = p.name.split(' ')[0].toLowerCase();
@@ -59,10 +60,10 @@ function build(words){
       if(!p.every) continue;
       const g = growth(p.funds[f], +f ? 0.026 : 0.012, +f), mine = p.moves.filter((m) => m[1] === +f), from = day(mine[0][0]);
       for(let d = M[7]; d >= from; d -= p.every){
-        if(d === from && p.every > 1) continue;
+        if((d === from && p.every > 1) || (p.gaps && d < M[7] && seed(d) > 0.1)) continue;
         // money added is worth what it was on its day; money taken out leaves at that day's value
         const v = mine.filter((m) => day(m[0]) <= d).reduce((s, m) => s + m[2] * g.get(d) / g.get(day(m[0])), 0);
-        db.account_values.push({ id: uid(n++), investor_id: id, fund_id: 'fund-' + (+f + 1), value_on: iso(d), value: Math.round(v * 100) / 100 });
+        db.account_values.push({ id: uid(n++), investor_id: id, fund_id: 'fund-' + (+f + 1), value_on: iso(d), value: Math.round(v * 100) / 100, source: 'automatic' });
       }
     }
     if(p.moves.length && p.every){

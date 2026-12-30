@@ -140,6 +140,8 @@ async function start(ctx){
 
   const acc = C.account({ moves: d.moves, values: d.values, today: ctx.today });
   const V = { ...ctx, ...d, acc, now: C.toDay(ctx.today), fundName: (x) => (d.funds.find((f) => f.id === x) || { name: x }).name, email: d.profile.email || (viewId ? '' : who.user.email) };
+  // Every balance and return is counted before WYC takes its share of profit, and the page says so beside each one.
+  const cut = V.terms.investor_share == null ? null : 100 - V.terms.investor_share; V.before = cut === 0 ? '' : 'efore WYC’s ' + (cut === null ? '' : plain(cut) + '% ') + 'share of profit';
   V.name = d.profile.full_name || V.email; V.latest = d.docs.find((x) => x.kind === 'statement');
 
   // ETH prices usually arrive with the account. If they are slow, the page opens and they join when ready.
@@ -166,10 +168,10 @@ function heads(V, eth, onlyPerformance){
   const hello = (hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening') + (first ? ', ' + first : ''), up = acc.updated != null ? 'Updated ' + long(acc.updated) : null;
   const wk = acc.week, st = V.content.strategy || {}, live = acc.state === 'live';
   const set = {
-    overview: live ? [hello + '. Your account is worth', usd(acc.value), [sUsd(acc.gain) + ' since you joined', wk.kind === 'first' ? null : pct(wk.r) + (wk.kind === 'week' ? ' this week' : ' since ' + short(wk.from)), up]]
+    overview: live ? [hello + '. Your account is worth', usd(acc.value), [sUsd(acc.gain) + ' since you joined', wk.kind === 'first' ? null : pct(wk.r) + (wk.kind === 'week' ? ' this week' : ' since ' + short(wk.from)), up, V.before && 'B' + V.before]]
       : acc.state === 'waiting' ? [hello + '. We have received', usd(acc.value), ['Money in on ' + long(acc.moves[acc.moves.length - 1].day), 'First update on its way']]
       : [hello, 'Your account is being set up', []],
-    performance: ['Your return since you joined', live ? pct(acc.twr) : 'Not yet', live ? [eth && eth.total !== null ? 'ETH ' + pct(eth.total) + ' over the same time' : null, up] : ['Shown after your first update']],
+    performance: ['Your return since you joined', live ? pct(acc.twr) : 'Not yet', live ? [eth && eth.total !== null ? 'ETH ' + pct(eth.total) + ' over the same time' : null, up, V.before && 'B' + V.before] : ['Shown after your first update']],
     strategy: [done(st.kicker) || 'What we do with your money', done(st.headline) || 'Our strategy', (st.pills || []).filter((x) => x && !open(x))],
     account: [V.name, acc.state === 'empty' ? 'Your account is being set up' : 'Your account is active', acc.state === 'empty' ? [] : ['Investor since ' + mid(acc.first), and(acc.funds.map((f) => V.fundName(f.id)))]],
     documents: ['Monthly statements and your agreement', 'Your documents', V.latest && V.latest.period ? ['Latest: ' + V.latest.period] : []]
@@ -196,12 +198,12 @@ function overview(V, eth){
   if(has){
     chart.draw(V, eth);
     const g = acc.gain, lost = g < 0, inPart = Math.min(acc.put, acc.put + g), whole = Math.max(acc.put, acc.put + g);
-    say('gain-t', lost ? 'Your loss so far' : 'Your gain so far'); say('gain', live ? sUsd(g) : '$0'); say('gain-p', live ? pct(acc.gainPct) + ' of what you put in' : 'Starts with your first update');
+    say('gain-t', lost ? 'Your loss so far' : 'Your gain so far'); say('gain', live ? sUsd(g) : '$0'); say('gain-n', live && V.before ? 'B' + V.before + '.' : ''); show('gain-n', live && !!V.before); say('gain-p', live ? pct(acc.gainPct) + ' of what you put in' : 'Starts with your first update');
     $('bar-in').style.width = Math.max(0, inPart / whole * 100) + '%'; say('bar-a', lost ? (acc.out ? 'Left or taken out' : 'Left') : 'You put in'); say('bar-b', lost ? 'Loss' : live ? 'Gain' : '');
     $('money-facts').replaceChildren(...[['You put in', usd(acc.put)], [acc.updated != null ? 'Worth on ' + short(acc.series[acc.series.length - 1].day) : 'Worth now', usd(acc.value)], ['Taken out', usd(acc.out)], ['Investor since', MON[parts(acc.first).m].slice(0, 3) + ' ' + parts(acc.first).y]].map(([a, b]) => h('div', null, h('span', 'small', a), h('b', null, b))));
 
     show('week-card', live);
-    if(live){ const w = acc.week; say('week-t', w.kind === 'week' ? 'This week' : w.kind === 'first' ? 'Your first days' : 'Since ' + long(w.from)); say('week-usd', sUsd(w.gain)); say('week-p', pct(w.r)); weekBars(V, eth); }
+    if(live){ const w = acc.week; say('week-t', w.kind === 'week' ? 'This week' : w.kind === 'first' ? 'Your first days' : 'Since ' + long(w.from)); say('week-usd', sUsd(w.gain)); say('week-p', pct(w.r)); say('week-n', 'Left of the line is a loss. Right is a gain.' + (V.before ? ' B' + V.before + '.' : '')); weekBars(V, eth); }
 
     // Where the money is
     const R = 2 * Math.PI * 60, colors = ['var(--s1)', 'var(--s2)', 'var(--s4)', 'var(--eth)'], ring = document.createElementNS(NS, 'g'); let off = 0;
@@ -219,7 +221,7 @@ function overview(V, eth){
     const next = acc.unlocks[0], notice = noticeText(terms);
     say('free', usd(acc.free));
     $('out-facts').replaceChildren(...facts([['Still locked', usd(acc.locked)], ['Next unlock', next ? mid(next.day) : 'None'], ['Notice needed', notice]]));
-    say('out-note', acc.updated != null ? 'Based on ' + parts(acc.updated).d + ' ' + MON[parts(acc.updated).m] + '. What you receive depends on the value on the day you take it out.' : 'What you receive depends on the value on the day you take it out.');
+    say('out-note', acc.updated != null ? 'Based on ' + parts(acc.updated).d + ' ' + MON[parts(acc.updated).m] + (V.before ? ', b' + V.before : '') + '. What you receive depends on the value on the day you take it out.' : 'What you receive depends on the value on the day you take it out.');
   }
   // Monthly note
   const n = V.content.note || {}, title = done(n.title);
@@ -227,7 +229,7 @@ function overview(V, eth){
   if(V.latest){ const s = statementName(V.latest); say('note-go', 'Open the ' + (s === 'Latest statement' ? 'latest statement' : s)); show('note-go', true); }
   // What happens next
   const list = [];
-  if(has){ const due = acc.updated != null ? acc.updated + 7 : null; list.push([due != null && due >= V.now ? short(due) : 'Soon', live ? 'Your next weekly update' : 'Your first weekly update']); }
+  if(has && !live) list.push(['Soon', 'Your first update']);
   const lastM = has ? C.monthOf(V.now) : null;
   if(has && terms.statement_days != null){
     // the statement for last month until it is due, then the one for this month
@@ -369,7 +371,7 @@ function performancePage(V, eth){
   const full = list.filter((m) => !m.open && m.r !== null);
   const stat = (a, b, c) => h('div', 'stat', h('div', null, h('span', null, a), h('b', null, b)), h('span', 'small', c));
   $('since').replaceChildren(...[
-    stat('Your return', pct(acc.twr), 'Ignores when you added money, so it can differ from the Overview.'),
+    stat('Your return', pct(acc.twr), (V.before ? 'B' + V.before + '. ' : '') + 'Ignores when you added money, so it can differ from the Overview.'),
     eth && eth.total !== null ? stat('ETH over the same time', pct(eth.total), 'What holding ETH would have done.') : null,
     full.length ? stat('Months that gained', full.filter((m) => m.r > 0).length + ' of ' + full.length, 'How often you finished a month higher.') : null,
     stat('Your worst fall', acc.worst < 0 ? pct(acc.worst) : 'None yet', 'From a month-end high to the low after it.' + (eth && eth.worst < 0 ? ' ETH: ' + pct(eth.worst) + '.' : ''))].filter(Boolean));
@@ -377,6 +379,7 @@ function performancePage(V, eth){
   const side = (title, s) => { if(!s) return null; const max = Math.max(0.3, Math.abs(s.me), Math.abs(s.eth)), c = h('section', 'card', h('div', 'stack6', h('h2', null, title), h('p', 'small', s.n === 1 ? '1 month' : 'Average of ' + count(s.n, 'month'))), h('div', 'stack16', bar('Your account', s.me, max, 'var(--s1)'), bar('ETH', s.eth, max, 'var(--eth)'))); c.style.gap = '20px'; return c; };
   $('sides').replaceChildren(...(eth ? [side('When ETH went up', eth.up), side('When ETH went down', eth.down)] : []).filter(Boolean));
 
+  say('months-n', V.before ? 'Returns, gains and balances are b' + V.before + '.' : '');
   const outs = acc.out > 0, cols = ['Month', 'Started with', outs ? 'Added or taken out' : 'Money added', 'Return', 'Gain or loss', 'Ended with', ...(eth ? ['ETH', 'You minus ETH'] : [])];
   table('months', cols, list.slice().reverse().map((m) => [name(m) + (sameYear ? '' : ' ' + Math.floor(m.m / 12)) + (m.open ? ' so far' : ''), usd2(m.start), m.net ? (outs ? sUsd2(m.net) : usd2(m.net)) : '–', m.r === null ? '–' : pct(m.r), m.r === null ? '–' : sUsd2(m.gain), usd2(m.end),
     ...(eth ? [m.e === null ? '–' : pct(m.e), m.e === null || m.r === null ? '–' : pct(m.r - m.e).replace('%', ' pts')] : [])]), 5);
@@ -426,7 +429,7 @@ function accountPage(V){
     say('split-t', 'On a $1,000 profit, ' + usd(share * 10) + ' is yours and ' + usd(1000 - share * 10) + ' goes to WYC.'); say('split-n', done(t.profit_note)); show('split-n', !!done(t.profit_note));
   }
   const n = acc.unlocks[0], rows = facts([['Lock-up', t.lock_months == null ? '' : t.lock_months === 0 ? 'None' : count(t.lock_months, 'month') + ' per deposit'], ['Next unlock', has && t.lock_months != null ? (n ? mid(n.day) : 'None') : ''], ['Notice to withdraw', noticeText(t)],
-    ['Paid after notice ends', t.paid_days == null ? '' : 'Within ' + count(t.paid_days, 'business day')], ['Account updated', 'Every week'], ['Monthly statement', t.statement_days == null ? '' : 'Within ' + count(t.statement_days, 'business day')]]);
+    ['Paid after notice ends', t.paid_days == null ? '' : 'Within ' + count(t.paid_days, 'business day')], ['Account updated', 'Every day'], ['Monthly statement', t.statement_days == null ? '' : 'Within ' + count(t.statement_days, 'business day')]]);
   $('terms').replaceChildren(...rows);
   $('details').replaceChildren(...facts([['Name', V.name], ['Funds', fundsIn.join(', ')], ['Email', V.email], ['Paid out in', t.payout_in]]));
   table('moves', ['Date', 'What', 'Fund', 'Amount', 'Unlocks'], has ? acc.moves.slice().reverse().map((m) => [mid(m.day), m.net > 0 ? 'Money in' : 'Money out', V.fundName(m.fund_id), usd(m.amount), m.net < 0 ? '–' : m.unlock_on && C.toDay(m.unlock_on) > V.now ? mid(C.toDay(m.unlock_on)) : 'Unlocked']) : [['No money in or out yet']]);
