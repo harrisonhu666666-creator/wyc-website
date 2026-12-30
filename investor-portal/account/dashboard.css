@@ -113,7 +113,7 @@ span.small{line-height:1.35}
 
 /* ── Chart ── */
 .chart{gap:22px}
-.plot{contain:layout style;position:relative;height:290px;margin-left:58px}
+.plot{contain:layout style;position:relative;height:400px;margin-left:58px}
 .ticks{position:absolute;inset:0;opacity:0;transition:opacity .4s ease}.ticks.on{opacity:1}
 .ticks div{position:absolute;left:0;right:0;border-top:1px solid var(--edge)}
 .ticks span{position:absolute;right:100%;margin-right:12px;top:-9px;font-size:13px;line-height:18px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}

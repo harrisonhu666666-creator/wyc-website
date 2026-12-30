@@ -4,6 +4,7 @@
 (function(){
 'use strict';
 const C = window.WYC_CALC, root = document.documentElement, $ = (id) => document.getElementById(id);
+const AGREEMENTS = false;   // investors see nothing about agreements while this is false. Set it to true to bring every part back.
 const FEED = 'https://data-api.binance.vision/api/v3/', NS = 'http://www.w3.org/2000/svg';
 const EASE = 'cubic-bezier(.22,1,.36,1)', calm = matchMedia('(prefers-reduced-motion: reduce)');
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -99,14 +100,9 @@ function livePrice(){
   tick(); setInterval(tick, 30000);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) tick(); });
 }
-async function ethCloses(fromDay, toDay){
-  const map = new Map();
-  for(let from = fromDay; from <= toDay; ){
-    const rows = await feed('klines?symbol=ETHUSDT&interval=1d&limit=1000&startTime=' + from * 86400000);
-    if(!Array.isArray(rows) || !rows.length) break;
-    rows.forEach((r) => map.set(Math.round(r[0] / 86400000), +r[4]));
-    const next = Math.round(rows[rows.length - 1][0] / 86400000) + 1; if(next <= from || rows.length < 1000) break; from = next;
-  }
+async function ethCloses(today){
+  const map = new Map(), pages = await Promise.all(C.ethPages(today).map((d) => feed('klines?symbol=ETHUSDT&interval=1d&limit=1000&startTime=' + d * 86400000)));
+  pages.flat().forEach((r) => map.set(Math.round(r[0] / 86400000), +r[4]));
   return map;
 }
 
@@ -147,7 +143,7 @@ async function start(ctx){
 
   // ETH prices usually arrive with the account. If they are slow, the page opens and they join when ready.
   let eth = null;
-  const prices = acc.state === 'live' ? ethCloses(acc.first, V.now).then((m) => { eth = C.eth(acc, m); }).catch(() => {}) : Promise.resolve();
+  const prices = acc.state === 'live' ? ethCloses(V.now).then((m) => { eth = C.eth(acc, m); }).catch(() => {}) : Promise.resolve();
   await Promise.race([prices, new Promise((ok) => setTimeout(ok, 900))]);
   const early = eth;
   heads(V, eth); overview(V, eth); performancePage(V, eth); strategy(V); accountPage(V); documentsPage(V);
@@ -175,7 +171,7 @@ function heads(V, eth, onlyPerformance){
     performance: ['Your return since you joined', live ? pct(acc.twr) : 'Not yet', live ? [eth && eth.total !== null ? 'ETH ' + pct(eth.total) + ' over the same time' : null, up, V.before && 'B' + V.before] : ['Shown after your first update']],
     strategy: [done(st.kicker) || 'What we do with your money', done(st.headline) || 'Our strategy', (st.pills || []).filter((x) => x && !open(x))],
     account: [V.name, acc.state === 'empty' ? 'Your account is being set up' : 'Your account is active', acc.state === 'empty' ? [] : ['Investor since ' + mid(acc.first), and(acc.funds.map((f) => V.fundName(f.id)))]],
-    documents: ['Monthly statements and your agreement', 'Your documents', V.latest && V.latest.period ? ['Latest: ' + V.latest.period] : []]
+    documents: [AGREEMENTS ? 'Monthly statements and your agreement' : 'Your monthly statements', 'Your documents', V.latest && V.latest.period ? ['Latest: ' + V.latest.period] : []]
   };
   document.querySelectorAll('#heads .head').forEach((box) => {
     if(onlyPerformance && box.dataset.tab !== 'performance') return;
@@ -262,8 +258,8 @@ function weekBars(V, eth){
 
 // ── The chart ──
 const chart = (() => {
-  const H = 290, plot = $('plot'), hit = $('hit'), views = {}, btns = [...document.querySelectorAll('#views button')];
-  let acc, base, view = 'account', W = 0, capW = 150, at = 0, marks = [], pts = [], x = () => 0;
+  const H = 400, TAG = 44, plot = $('plot'), hit = $('hit'), views = {}, btns = [...document.querySelectorAll('#views button')];
+  let acc, base, view = 'account', W = 0, capW = 150, at = 0, marks = [], pts = [], pieces = [], band = [], x = () => 0;
   const y = (v, a) => (a.hi - v) / (a.hi - a.lo);                                       // 0 top, 1 bottom
   const f1 = (n) => (Math.round(n * 10) / 10);
   // Paths are drawn once, on the Account scale. Another view only stretches them.
@@ -277,8 +273,8 @@ const chart = (() => {
     const card = plot.parentElement, old = card.querySelector('.wait'); if(old) old.remove();
     if(!ok){ card.append(h('p', 'mid wait', 'Your line starts here with your next update.')); return; }
     x = (d) => (d - first) / (last - first);
-    const pieces = C.curve(s, acc.moves), steps = pieces.filter((p) => p.step).map((p) => p.step);
-    base = views.account = C.axis(ends(pieces), 0.27);
+    pieces = C.curve(s, acc.moves); const steps = pieces.filter((p) => p.step).map((p) => p.step);
+    base = views.account = C.closeAxis(ends(pieces));   // ETH and Money in keep wider axes of their own
     const line = path(pieces); $('p-acc').setAttribute('d', line); $('p-area').setAttribute('d', line + 'L1000 9000L0 9000Z');
     // Money in: a staircase
     let net = acc.moves.filter((m) => m.day === first).reduce((t, m) => t + m.net, 0), stairs = `M0 ${f1(y(net, base) * 300)}`; const nets = [net];
@@ -290,7 +286,14 @@ const chart = (() => {
     $('marks').replaceChildren(...marks.map((m) => m.el));
     if(eth) addEth(eth);
     pts = s.filter((p) => p.dot); ticks(); at = pts.length - 1; hit.setAttribute('aria-valuemax', at);
-    new ResizeObserver(() => { const w = plot.clientWidth; if(!w || w === W) return; W = w; marks.forEach((m) => { m.w = m.el.offsetWidth; }); xLabels(); dots(); place(); }).observe(plot);
+    new ResizeObserver(() => { const w = plot.clientWidth; if(!w || w === W) return; W = w; marks.forEach((m) => { m.w = m.el.offsetWidth; }); xLabels(); dots(); trace(); place(); }).observe(plot);
+  }
+  // Where the line runs: its lowest and highest value in every 4 pixels, so the value tag can keep clear of it.
+  function trace(){
+    band = Array.from({ length: Math.ceil(W / 4) + 1 }, () => [Infinity, -Infinity]); let last = null;
+    const put = (day, v) => { const c = Math.round(x(day) * W / 4), a = last || [c, v]; for(let i = a[0]; i <= c; i++){ const b = band[i], w = c === a[0] ? v : a[1] + (v - a[1]) * (i - a[0]) / (c - a[0]); b[0] = Math.min(b[0], w, i === c ? v : w); b[1] = Math.max(b[1], w); } last = [c, v]; };
+    for(const p of pieces){ if(p.step){ put(p.step.day, p.step.a); put(p.step.day, p.step.b); continue; } const c = p.c, n = Math.max(1, Math.ceil((x(c[6]) - x(c[0])) * W / 4));
+      for(let i = 0; i <= n; i++){ const t = i / n, u = 1 - t; put(c[0] + (c[6] - c[0]) * t, u * u * u * c[1] + 3 * u * u * t * c[3] + 3 * u * t * t * c[5] + t * t * t * c[7]); } }
   }
   // A small dot on every recorded value. Where they would crowd, some are left out; the pointer still finds them all.
   function dots(){
@@ -322,9 +325,14 @@ const chart = (() => {
     marks.forEach((m) => { const mx = x(m.day) * W, left = mx - m.w - 8 >= 0, X = left ? mx - m.w - 8 : Math.min(mx + 8, W - m.w); let Y = Math.max(0, Math.min(H - 28, (y(m.a, a) + y(m.b, a)) / 2 * H - 14));
       for(let k = 0; k < 8 && put.some((q) => Math.abs(q[1] - Y) < 30 && X < q[0] + q[2] + 4 && q[0] < X + m.w + 4); k++) Y = Y + 32 > H - 28 ? 0 : Y + 32;
       put.push([X, Y, m.w]); m.el.style.transform = `translate(${X}px,${Y}px)`; });
-    // The value tag looks for a free spot, so it never hides a deposit or withdrawal label.
-    const mid = Math.max(-20, Math.min(W - capW, px - half)), up = py - 62, down = py + 20, free = ([X, Y]) => Y >= 0 && Y <= H - 42 && X >= -20 && X <= W - capW && !put.some((q) => X < q[0] + q[2] + 4 && q[0] < X + capW + 4 && Y < q[1] + 32 && q[1] < Y + 46);
-    const spots = [[mid, up], [mid, down], [px - capW - 16, py - 21], [px + 16, py - 21], [mid, up - 36], [mid, down + 36], [mid, 0], [mid, H - 42]], spot = spots.find(free) || [mid, py > 66 ? up : down];
+    // The value tag sits just above or below the line, as near its dot as it can, and never on the line, a dot or a label.
+    let spot = [Math.max(-20, Math.min(W - capW, px - half)), 0], best = Infinity;
+    const tryAt = (X) => { let top = py, low = py; for(let i = Math.max(0, Math.floor((X - 4) / 4)); i <= Math.min(band.length - 1, Math.ceil((X + capW + 4) / 4)); i++) if(band[i][0] <= band[i][1]){ top = Math.min(top, y(band[i][1], a) * H); low = Math.max(low, y(band[i][0], a) * H); }
+      for(const [Y, more] of [[top - 12 - TAG, 0], [low + 12, 12]]){
+        if(Y < -22 || Y > H - TAG || put.some((q) => X < q[0] + q[2] + 4 && q[0] < X + capW + 4 && Y < q[1] + 32 && q[1] < Y + TAG + 4)) continue;
+        const far = Math.hypot(Math.max(X - px, 0, px - X - capW), Math.abs(Y + TAG / 2 - py)) + Math.abs(X + half - px) * 0.2 + more; if(far < best){ best = far; spot = [X, Y]; }
+      } };
+    tryAt(spot[0]); for(let X = -20; X <= W - capW; X += 16) tryAt(X); tryAt(W - capW);
     $('cap').style.transform = `translate(${spot[0]}px,${spot[1]}px)`;
   }
   function label(){
@@ -385,7 +393,7 @@ function performancePage(V, eth){
     stat('Your return', pct(acc.twr), (V.before ? 'B' + V.before + '. ' : '') + 'Ignores when you added money, so it can differ from the Overview.'),
     eth && eth.total !== null ? stat('ETH over the same time', pct(eth.total), 'What holding ETH would have done.') : null,
     full.length ? stat('Months that gained', full.filter((m) => m.r > 0).length + ' of ' + full.length, 'How often you finished a month higher.') : null,
-    stat('Your worst fall', acc.worst < 0 ? pct(acc.worst) : 'None yet', (odd ? 'From a high to the low after it, using the rows below.' : 'From a month-end high to the low after it.') + (eth && eth.worst < 0 ? ' ETH: ' + pct(eth.worst) + '.' : ''))].filter(Boolean));
+    stat('Your worst fall', acc.worst < 0 ? pct(acc.worst) : 'None yet', 'From a high to the low after it, using every recorded value. Money you added or took out does not count.' + (eth && eth.worst < 0 ? ' ETH: ' + pct(eth.worst) + '.' : ''))].filter(Boolean));
 
   const side = (title, s) => { if(!s) return null; const max = Math.max(0.3, Math.abs(s.me), Math.abs(s.eth)), c = h('section', 'card', h('div', 'stack6', h('h2', null, title), h('p', 'small', s.n === 1 ? '1 month' : 'Average of ' + count(s.n, 'month'))), h('div', 'stack16', bar('Your account', s.me, max, 'var(--s1)'), bar('ETH', s.eth, max, 'var(--eth)'))); c.style.gap = '20px'; return c; };
   $('sides').replaceChildren(...(eth ? [side('When ETH went up', eth.up), side('When ETH went down', eth.down)] : []).filter(Boolean));
@@ -430,7 +438,7 @@ function swing(){                                                               
 // ── Account ──
 function accountPage(V){
   const { acc, terms: t } = V, has = acc.state !== 'empty', fundsIn = acc.funds.map((f) => V.fundName(f.id));
-  $('status').replaceChildren(...[['Agreement', t.signed_on ? 'Signed' : ''], ['Money received', has ? mid(acc.first) : ''], ['Invested', and(fundsIn)], ['Latest statement', V.latest ? V.latest.period || mid(C.toDay(V.latest.created_at)) : '']]
+  $('status').replaceChildren(...[...(AGREEMENTS ? [['Agreement', t.signed_on ? 'Signed' : '']] : []), ['Money received', has ? mid(acc.first) : ''], ['Invested', and(fundsIn)], ['Latest statement', V.latest ? V.latest.period || mid(C.toDay(V.latest.created_at)) : '']]
     .map(([a, b]) => h('li', b ? null : 'todo', h('i', null, icon('tick', 17)), h('div', null, h('b', null, a), h('span', null, b || 'Not yet')))));
   const share = t.investor_share == null ? null : +t.investor_share;
   show('split-card', share !== null);
@@ -441,14 +449,15 @@ function accountPage(V){
   }
   const n = acc.unlocks[0], rows = facts([['Lock-up', t.lock_months == null ? '' : t.lock_months === 0 ? 'None' : count(t.lock_months, 'month') + ' per deposit'], ['Next unlock', has && t.lock_months != null ? (n ? mid(n.day) : 'None') : ''], ['Notice to withdraw', noticeText(t)],
     ['Paid after notice ends', t.paid_days == null ? '' : 'Within ' + count(t.paid_days, 'business day')], ...(V.weekly ? [['Account updated', 'Every week']] : acc.updated != null ? [['Last updated', mid(acc.updated)]] : []), ['Monthly statement', t.statement_days == null ? '' : 'Within ' + count(t.statement_days, 'business day')]]);
-  $('terms').replaceChildren(...rows);
+  $('terms').replaceChildren(...rows); show('terms-card', AGREEMENTS);
   $('details').replaceChildren(...facts([['Name', V.name], ['Funds', fundsIn.join(', ')], ['Email', V.email], ['Paid out in', t.payout_in]]));
   table('moves', ['Date', 'What', 'Fund', 'Amount', 'Unlocks'], has ? acc.moves.slice().reverse().map((m) => [mid(m.day), m.net > 0 ? 'Money in' : 'Money out', V.fundName(m.fund_id), usd(m.amount), m.net < 0 ? '–' : m.unlock_on && C.toDay(m.unlock_on) > V.now ? mid(C.toDay(m.unlock_on)) : 'Unlocked']) : [['No money in or out yet']]);
 }
 
 // ── Documents ──
 function documentsPage(V){
-  const items = V.docs.map((doc) => {
+  show('filters', AGREEMENTS);
+  const items = V.docs.filter((doc) => AGREEMENTS || doc.kind !== 'agreement').map((doc) => {
     const type = { pdf: 'PDF', xlsx: 'Excel', csv: 'CSV' }[doc.storage_path.split('.').pop().toLowerCase()] || 'File', b = h('button', 'pill soft', icon('down'), h('span', null, type)), i = h('i', null, icon('file', 20)), sub = doc.period || mid(C.toDay(doc.created_at));
     b.type = 'button'; b.setAttribute('aria-label', 'Download ' + doc.title + ', ' + sub);
     b.addEventListener('click', async () => { b.disabled = true; say('docs-msg', ''); const ok = await V.fileLink(doc).catch(() => false); b.disabled = false; if(!ok) say('docs-msg', 'That file could not be opened. Please try again or email ' + V.contact + '.'); });

@@ -26,7 +26,7 @@ test('one deposit that grows', () => {
   near(a.gainPct, 0.06029); near(a.twr, 0.06029);
   near(a.months[0].r, 0.05); near(a.months[1].r, 10602.9 / 10500 - 1);
   assert.equal(a.week.kind, 'week'); near(a.week.r, 0.02); assert.equal(a.week.gain, 207.9);
-  near(a.worst, 0);
+  near(a.worst, -0.01);                                                      // the dip in the middle of December
 });
 
 test('overall loss', () => {
@@ -274,4 +274,49 @@ test('dots sit only on the first deposit and on recorded values', () => {
   assert.equal(a.value, 17300); assert.equal(a.series.length, 4);
   const b = acc('2026-12-30', [mv('2026-10-01', 1000), mv('2026-11-01', 1100, 'a', null, 'out'), mv('2026-12-01', 2000)], [val('2026-10-31', 1100), val('2026-12-28', 2050)]);
   assert.deepEqual(dots(b).map((d) => d[0]), ['2026-10-01', '2026-10-31', '2026-12-28']);              // nor on an emptied account
+});
+
+test('all the unlocked money taken out on a day with no value: nothing is left as available', () => {
+  const out = (d, n) => mv(d, n, 'a', null, 'out'), locked = mv('2026-11-02', 5000, 'a', '2027-02-02');
+  // 8,000 unlocked, then all of it leaves between two values; what remains is the locked deposit, now 6,000
+  for(const day of ['2026-11-03', '2026-11-15', '2026-11-29']) for(const took of [8000, 8300, 9000]){
+    const a = acc('2026-12-30', [mv('2026-08-01', 8000), locked, out(day, took)], [val('2026-10-31', 8000), val('2026-11-30', 6000)]);
+    assert.equal(a.free, 0, day + ' ' + took); assert.equal(a.locked, 6000);
+  }
+  // A value recorded that same day leaves no doubt: exactly what is left is shown
+  const b = acc('2026-12-30', [mv('2026-08-01', 8000), locked, out('2026-11-15', 3000)], [val('2026-10-31', 8000), val('2026-11-15', 10000), val('2026-12-28', 11000)]);
+  near(b.free, 5500, 0.02); near(b.locked, 5500, 0.02);
+  // Part of it taken out, no value that day: at most what any growth pattern allows
+  const c = acc('2026-12-30', [mv('2026-08-01', 8000), locked, out('2026-11-15', 3000)], [val('2026-10-31', 8000), val('2026-11-30', 11000)]);
+  assert.ok(c.free <= 5500.01 && c.free > 5000); near(c.free + c.locked, 11000, 0.02);
+});
+test('never more available than any way the account could have grown', () => {
+  let n = 11; const rnd = () => (n = n * 16807 % 2147483647) / 2147483647;
+  for(let k = 0; k < 2000; k++){
+    // The true account: an unlocked and a locked deposit, daily growth, one withdrawal of unlocked money, then a value
+    let open = 1000 + rnd() * 9000, shut = 1000 + rnd() * 9000, turn = Math.floor(rnd() * 27) + 2; const start = [open, shut], g1 = 1 + (rnd() - 0.3) * 0.3, up = g1 >= 1, g2 = up ? 1 + rnd() * 0.3 : 1 - rnd() * 0.3;
+    open *= g1; shut *= g1; const took = Math.round(open * rnd() * 100) / 100; open = (open - took) * g2; shut *= g2;
+    const a = acc('2026-12-30', [mv('2026-10-31', Math.round(start[0] * 100) / 100), mv('2026-10-31', Math.round(start[1] * 100) / 100, 'a', '2027-01-31'), mv(C.toIso(C.toDay('2026-10-31') + turn), took, 'a', null, 'out')], [val('2026-10-31', Math.round((start[0] + start[1]) * 100) / 100), val('2026-11-30', Math.round((open + shut) * 100) / 100)]);
+    assert.ok(a.free <= open + 0.05, JSON.stringify({ k, free: a.free, open, took, start, g1, g2 }));
+  }
+});
+test('a fall in the middle of a month counts, and a withdrawal does not', () => {
+  const m = [mv('2026-10-01', 10000)], v = [val('2026-10-14', 11000), val('2026-10-21', 8800), val('2026-10-31', 11000), val('2026-11-30', 11500)];
+  const a = acc('2026-12-10', m, v); assert.ok(a.months.every((x) => x.r >= 0)); near(a.worst, -0.2);
+  const b = acc('2026-12-10', [...m, mv('2026-11-10', 5000, 'a', null, 'out'), mv('2026-11-20', 2000)], [...v.slice(0, 3), val('2026-11-10', 6000), val('2026-11-20', 8000), val('2026-11-30', 8000)]); near(b.worst, -0.2);
+  assert.equal(acc('2026-12-10', [...m, mv('2026-11-10', 5000, 'a', null, 'out')], [val('2026-10-31', 10500), val('2026-11-10', 5500), val('2026-11-30', 5600)]).worst, 0);
+  // ETH is measured on the same recorded days: a dip on any other day is not used
+  const price = new Map(); for(let d = C.toDay('2026-10-01'); d <= C.toDay('2026-12-10'); d++) price.set(d, 2000); price.set(C.toDay('2026-10-21'), 1500); price.set(C.toDay('2026-10-25'), 500);
+  near(C.eth(a, price).worst, -0.25);
+});
+test('every investor asks for ETH prices from the same fixed days', () => {
+  const pages = C.ethPages(C.toDay('2026-12-30')); assert.deepEqual(pages.map(C.toIso), ['2024-01-01', '2026-09-27']);
+  assert.equal(C.ethPages.length, 1);                                                    // it takes today and nothing about the investor
+  for(const day of ['2026-09-26', '2026-09-27', '2027-12-30']){ const t = C.toDay(day), p = C.ethPages(t); assert.ok(p.at(-1) <= t && t < p.at(-1) + 1000); }
+});
+test('the account axis hugs the values and has a few round labels', () => {
+  const a = C.closeAxis([10000, 10800, 11000]); near(a.lo, 9940); near(a.hi, 11100); assert.deepEqual(a.ticks, [10000, 10250, 10500, 10750, 11000]);
+  let n = 5; const rnd = () => (n = n * 16807 % 2147483647) / 2147483647;
+  for(let k = 0; k < 2000; k++){ const v = [100 + rnd() * 10 ** (2 + k % 6), 100 + rnd() * 10 ** (2 + k % 6)], x = C.closeAxis(v); assert.ok(x.lo >= 0 && x.lo <= Math.min(...v) && x.hi >= Math.max(...v) && x.ticks.length >= 2 && x.ticks.length <= 6 && x.ticks.every((t) => t >= x.lo - 1e-6 && t <= x.hi), JSON.stringify([v, x])); }
+  assert.ok(C.closeAxis([5000, 5000]).ticks.length >= 2);
 });

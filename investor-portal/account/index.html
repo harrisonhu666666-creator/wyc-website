@@ -146,7 +146,7 @@
       <section class="card" style="gap:24px"><h2>Account status</h2><ol class="status" id="status"></ol></section>
       <div class="grid3">
         <section class="card" id="split-card"><h2>How profits are shared</h2><div class="split"><div class="solid" id="split-a"></div><div id="split-b"></div></div><p class="mid" id="split-t"></p><p class="mid push line" id="split-n"></p></section>
-        <section class="card tight" id="terms-card"><h2>Your agreement</h2><div class="lines-list" id="terms"></div></section>
+        <section class="card tight" id="terms-card" hidden><h2>Your agreement</h2><div class="lines-list" id="terms"></div></section>
         <section class="card tight"><h2>Your details</h2><div class="lines-list" id="details"></div><p class="small" style="margin-top:12px">Something wrong? Email us and we will fix it.</p></section>
       </div>
       <div class="row">
@@ -161,7 +161,7 @@
 
     <!-- Documents -->
     <div class="tab" data-tab="documents">
-      <section class="card"><div class="filters" role="group" aria-label="Show" id="filters">
+      <section class="card"><div class="filters" role="group" aria-label="Show" id="filters" hidden>
           <button type="button" class="pill" data-kind="all" aria-pressed="true">All</button>
           <button type="button" class="pill" data-kind="statement" aria-pressed="false">Statements</button>
           <button type="button" class="pill" data-kind="agreement" aria-pressed="false">Agreements</button></div>

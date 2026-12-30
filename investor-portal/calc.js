@@ -43,23 +43,35 @@ function fundAt(f, day){
   return cents(base);
 }
 
-/* What each deposit in one fund has grown to by `today`. Every stretch grows each deposit at the fund's own return, for
-   the days it was there; the parts always add up to the fund's value. Money taken out comes from unlocked deposits
-   first, then from the one that unlocks soonest. */
+/* What each deposit in one fund has grown to by `today`. The parts always add up to the fund's value. Money taken out
+   comes from unlocked deposits first, then from the one that unlocks soonest.
+   Between two recorded values nobody knows on which day the account grew, and that changes the split when money moved
+   in between. So every possibility is worked out (all the growth before, between or after the moves) and the one that
+   leaves the least unlocked is kept: the page may show too little as available, never too much. */
 function deposits(f, today){
-  const lots = [], days = [...new Set([...f.values.map((v) => v.day), ...f.moves.map((m) => m.day)])].filter((d) => d <= today).sort((a, b) => a - b), lastRec = f.values.length ? f.values[f.values.length - 1].day : -Infinity;
-  const total = () => sum(lots, (l) => l.value); let from = null, v0 = 0;
-  for(const day of days.filter((d) => d > lastRec || f.values.some((v) => v.day === d))){
-    const flows = f.moves.filter((m) => m.day <= day && (from === null || m.day > from)), v1 = fundAt(f, day), start = v0 > 0 ? from : Math.min(day, ...flows.map((m) => m.day)) - 1, { r } = stretch(v0, v1, start, day, flows);
-    lots.forEach((l) => { l.value *= 1 + r; });
-    for(const m of flows){
-      const worth = Math.abs(m.net) * Math.max(0, 1 + r * (day - m.day + (m.net > 0 ? 1 : 0)) / (day - start));
-      if(m.net > 0){ lots.push({ move: m, unlock: m.unlock_on ? toDay(m.unlock_on) : -Infinity, value: worth }); continue; }
-      let left = worth; for(const l of lots.slice().sort((a, b) => a.unlock - b.unlock || a.move.day - b.move.day)){ const take = Math.min(left, l.value); l.value -= take; left -= take; }
+  const lastRec = f.values.length ? f.values[f.values.length - 1].day : -Infinity, total = (lots) => sum(lots, (l) => l.value), open = (lots) => sum(lots, (l) => l.unlock <= today ? l.value : 0);
+  const days = [...new Set([...f.values.map((v) => v.day), ...f.moves.map((m) => m.day)])].filter((d) => d <= today && (d > lastRec || f.values.some((v) => v.day === d))).sort((a, b) => a - b);
+  const apply = (lots, m) => {
+    if(m.net > 0){ lots.push({ move: m, unlock: m.unlock_on ? toDay(m.unlock_on) : -Infinity, value: m.net }); return; }
+    let left = -m.net; for(const l of lots.slice().sort((a, b) => a.unlock - b.unlock || a.move.day - b.move.day)){ const take = Math.min(left, l.value); l.value -= take; left -= take; }
+  };
+  const when = (m) => m.net > 0 ? m.day - 1 : m.day;                                    // in at the start of its day, out at the end of it
+  let lots = [], from = -Infinity;
+  for(const day of days){
+    const flows = f.moves.filter((m) => m.day > from && m.day <= day).sort((a, b) => when(a) - when(b)), v1 = fundAt(f, day), at = [from, ...flows.map(when), day], all = sum(flows, (m) => m.net); let best = null, sofar = 0;
+    for(let k = 0; k <= flows.length; k++){                                             // all the growth between move k and the next one
+      if(k) sofar += flows[k - 1].net;
+      if(at[k + 1] <= at[k]) continue;
+      const now = lots.map((l) => ({ ...l })); flows.slice(0, k).forEach((m) => apply(now, m));
+      const held = total(now), need = v1 - (all - sofar); if(held <= 0 || need < 0) continue;
+      now.forEach((l) => { l.value *= need / held; }); flows.slice(k).forEach((m) => apply(now, m));
+      if(Math.abs(total(now) - v1) < 0.01 && (!best || open(now) < open(best))) best = now;
     }
-    const now = total();
-    if(now > 0) lots.forEach((l) => { l.value *= v1 / now; }); else if(v1 > 0 && lots.length) lots[lots.length - 1].value = v1;
-    from = day; v0 = v1;
+    if(!best){                                                                          // the numbers fit none of these: share it out by size
+      best = lots; flows.forEach((m) => apply(best, m)); const held = total(best);
+      if(held > 0) best.forEach((l) => { l.value *= v1 / held; }); else if(v1 > 0 && best.length) best.reduce((a, b) => b.unlock > a.unlock ? b : a).value = v1;
+    }
+    lots = best; from = day;
   }
   return lots;
 }
@@ -154,18 +166,23 @@ function account(input){
   return {
     state: lastRec === null ? 'waiting' : 'live',
     moves, series, stretches, months, week, value, put, out, gain, gainPct: put > 0 ? gain / put : 0,
-    first, updated: lastRec, funds: outFunds, twr: chain(stretches), worst: worstFall(months.filter((m) => m.r !== null).map((m) => m.r)),
+    first, updated: lastRec, funds: outFunds, twr: chain(stretches), worst: worstFall(stretches.map((s) => s.r)),
     locked: cents(sum(outFunds, (f) => f.locked)), free: cents(sum(outFunds, (f) => f.free)),
     unlocks: held.map((l) => ({ day: l.unlock, amount: l.move.net, value: cents(l.value), fund_id: l.move.fund_id })).sort((a, b) => a.day - b.day)
   };
 }
 
-// The biggest drop from a high to a later low, at the ends of the rows. Long stretches count here too: leaving them out could hide a fall.
+// The biggest drop from a high to a later low. Given the return between every two recorded values, so a fall inside a month counts too.
 function worstFall(rs){
   let v = 1, top = 1, w = 0;
   for(const r of rs){ v *= 1 + r; top = Math.max(top, v); w = Math.min(w, v / top - 1); }
   return w;
 }
+
+/* ETH prices are asked for from one fixed day, 1,000 days at a time, so every investor's request is the same and
+   says nothing about when they joined. An account older than this simply shows no ETH comparison. */
+const ETH_FROM = toDay('2024-01-01');
+function ethPages(today){ const out = []; for(let d = ETH_FROM; d <= today; d += 1000) out.push(d); return out; }
 
 // ETH over exactly the same days as the account. prices: Map(day → close in USDT).
 function eth(acc, prices){
@@ -181,9 +198,10 @@ function eth(acc, prices){
     line.push({ day: d, before, value: units * p });
   }
   const months = acc.months.map((m) => m.r === null ? null : m.to === m.from ? 0 : move(m.from, m.to));
+  const known = acc.series.filter((p) => p.recorded || p.day === acc.first).map((p) => p.day);   // the same days the account's own fall is measured on
   const done = acc.months.map((m, i) => ({ r: m.r, e: months[i], whole: m.whole })).filter((x) => x.whole && x.r !== null && x.e !== null);
   const side = (list) => list.length ? { n: list.length, me: sum(list, (x) => x.r) / list.length, eth: sum(list, (x) => x.e) / list.length } : null;
-  return { line, months, total: move(acc.first, acc.updated), week: move(acc.week.from, acc.week.to), worst: worstFall(months.filter((r) => r !== null)),
+  return { line, months, total: move(acc.first, acc.updated), week: move(acc.week.from, acc.week.to), worst: worstFall(known.slice(1).map((d, i) => move(known[i], d) || 0)),
     up: side(done.filter((x) => x.e > 0)), down: side(done.filter((x) => x.e < 0)) };
 }
 
@@ -236,6 +254,15 @@ function axis(values, headroom){
   return { lo, hi, step, ticks };
 }
 
+// An axis that hugs the values, so movement is easy to see: a little room below and above, and up to 6 round labels inside it.
+function closeAxis(values){
+  const lo0 = Math.min(...values), hi0 = Math.max(...values), span = Math.max(hi0 - lo0, hi0 * 0.02, 20), lo = Math.max(0, lo0 - span * 0.06), hi = hi0 + span * 0.1;
+  let step = 1;
+  for(let p = 1; ; p *= 10){ const s = [1, 2, 2.5, 5].map((k) => k * p).find((k) => (hi - lo) / k <= 5.5); if(s){ step = s; break; } }
+  const ticks = []; for(let i = Math.ceil(lo / step - 1e-9); i * step <= hi; i++) ticks.push(i * step);
+  return { lo, hi, step, ticks };
+}
+
 // Working days (weekends and US federal holidays skipped), for "the statement arrives by".
 function holidays(y){
   const nth = (m, wd, n) => { const f = new Date(Date.UTC(y, m, 1)).getUTCDay(); return Date.UTC(y, m, 1 + (wd - f + 7) % 7 + (n - 1) * 7) / DAY; };
@@ -273,5 +300,5 @@ function readMoney(text){
   return /^(\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?$/.test(t) ? +t.replace(/,/g, '') : null;
 }
 
-return { readMoney, toDay, toIso, monthOf, monthEnd, addMonths, account, eth, curve, axis, workingDay, checkValue, worstFall };
+return { readMoney, toDay, toIso, monthOf, monthEnd, addMonths, account, eth, ethPages, curve, axis, closeAxis, workingDay, checkValue, worstFall };
 });
