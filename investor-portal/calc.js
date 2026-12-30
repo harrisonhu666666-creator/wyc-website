@@ -1,0 +1,227 @@
+/* Every sum on the investor dashboard, in one place. No page code and no data in here.
+   Tested by tests/calc.test.mjs (node --test tests/).
+
+   What goes in
+     moves   money in and out: { kind:'in'|'out', fund_id, amount, moved_on, unlock_on }
+     values  recorded account values: { fund_id, value_on, value }
+             A value is the end of that day, including any money that moved that day.
+   Rules
+     - Gain = value − money in + money out. A deposit is never a gain.
+     - Nothing is invented: between two recorded values the only thing added is money that really moved.
+     - Return is time-weighted: worked out between each pair of recorded values, then multiplied together.
+       Money that moves between two values counts for the days it was there (Modified Dietz). */
+(function(root, make){
+  const api = make();
+  if(typeof module === 'object' && module.exports) module.exports = api; else root.WYC_CALC = api;
+})(typeof self !== 'undefined' ? self : this, function(){
+'use strict';
+
+const DAY = 86400000;
+const toDay = (iso) => Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / DAY);
+const toIso = (day) => new Date(day * DAY).toISOString().slice(0, 10);
+const monthOf = (day) => { const d = new Date(day * DAY); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+const monthEnd = (m) => Math.round(Date.UTC(Math.floor(m / 12), (m % 12) + 1, 0) / DAY);
+const cents = (n) => Math.round(n * 100) / 100;
+const sum = (list, f) => list.reduce((s, x) => s + f(x), 0);
+
+function addMonths(iso, n){
+  const y = +iso.slice(0, 4), m = +iso.slice(5, 7) - 1 + n, d = +iso.slice(8, 10);
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();   // 30 Nov + 3 months = 28 Feb
+  return new Date(Date.UTC(y, m, Math.min(d, last))).toISOString().slice(0, 10);
+}
+
+// What one fund is worth on a day: the last recorded value, plus money moved since.
+function fundAt(f, day){
+  let base = 0, from = -Infinity;
+  for(const v of f.values){ if(v.day > day) break; base = v.value; from = v.day; }
+  return Math.max(0, cents(base + sum(f.moves.filter((m) => m.day > from && m.day <= day), (m) => m.net)));
+}
+
+// Return over one stretch. flows: [{day, net}] with from < day <= to.
+function stretch(v0, v1, from, to, flows){
+  const net = sum(flows, (m) => m.net), gain = cents(v1 - v0 - net);
+  if(v0 <= 0 && flows.length) from = Math.min(...flows.map((m) => m.day));   // money only starts working when it arrives
+  if(v1 <= 0 && flows.length) to = Math.max(...flows.map((m) => m.day));     // and stops when the last of it leaves
+  const len = to - from;
+  let base = v0 + sum(flows, (m) => m.net * (len > 0 ? (to - m.day) / len : (v0 <= 0 ? 1 : 0)));
+  if(base <= 0) base = Math.max(v0, sum(flows, (m) => Math.max(0, m.net)));
+  return { from, to, gain, net: cents(net), r: base > 0 ? gain / base : 0 };
+}
+const chain = (list) => list.reduce((p, x) => p * (1 + x.r), 1) - 1;
+
+function account(input){
+  const today = toDay(input.today);
+  const moves = input.moves.map((m) => ({ ...m, amount: +m.amount, day: toDay(m.moved_on), net: (m.kind === 'out' ? -1 : 1) * +m.amount }))
+    .filter((m) => m.day <= today && m.amount > 0).sort((a, b) => a.day - b.day || b.net - a.net);
+  if(!moves.length) return { state: 'empty', moves: [], funds: [], series: [], stretches: [], months: [], value: 0, put: 0, out: 0, gain: 0, locked: 0, free: 0, unlocks: [] };
+
+  const first = moves[0].day, funds = [];
+  for(const id of [...new Set(moves.map((m) => m.fund_id))]){
+    const mine = moves.filter((m) => m.fund_id === id);
+    funds.push({ id, moves: mine, values: input.values.filter((v) => v.fund_id === id).map((v) => ({ day: toDay(v.value_on), value: +v.value }))
+      .filter((v) => v.day >= mine[0].day && v.day <= today).sort((a, b) => a.day - b.day) });
+  }
+  const recorded = [...new Set(funds.flatMap((f) => f.values.map((v) => v.day)))].sort((a, b) => a - b);
+  const lastRec = recorded.length ? recorded[recorded.length - 1] : null;
+  const at = (day) => cents(sum(funds, (f) => fundAt(f, day)));
+
+  // Points on the chart: the first deposit, every recorded value, and money that moved after the last value.
+  const days = [...new Set([first, ...recorded, ...moves.filter((m) => lastRec === null || m.day > lastRec).map((m) => m.day)])].sort((a, b) => a - b);
+  const series = days.map((day) => ({ day, value: at(day), recorded: recorded.includes(day) }));
+
+  const stretches = [];
+  series.forEach((p, i) => {
+    const q = series[i - 1], flows = moves.filter((m) => m.day <= p.day && (!q || m.day > q.day));
+    stretches.push({ ...stretch(q ? q.value : 0, p.value, q ? q.day : p.day, p.day, flows), at: p.day, recorded: p.recorded });
+  });
+
+  // Months, from recorded values. A month with no recorded value has no return (null).
+  const months = [];
+  const lastDay = series[series.length - 1].day;
+  let mark = first;                                       // last recorded day so far, for comparing ETH over the same days
+  for(let m = monthOf(first); m <= monthOf(lastDay); m++){
+    const list = stretches.filter((s) => monthOf(s.at) === m), end = Math.min(monthEnd(m), lastDay);
+    const start = months.length ? months[months.length - 1].end : 0, close = at(end);
+    const inMonth = moves.filter((x) => monthOf(x.day) === m), net = cents(sum(inMonth, (x) => x.net));
+    const has = list.some((s) => s.recorded), to = has ? Math.max(...list.filter((s) => s.recorded).map((s) => s.at)) : mark;
+    months.push({ m, start, in: cents(sum(inMonth.filter((x) => x.net > 0), (x) => x.net)), out: cents(-sum(inMonth.filter((x) => x.net < 0), (x) => x.net)), net,
+      gain: cents(close - start - net), end: close, r: has ? chain(list) : null, from: mark, to, open: m === monthOf(today) });
+    mark = to;
+  }
+
+  // This week: against the value about 7 days before the last one.
+  let week = null;
+  if(lastRec !== null){
+    const back = series.filter((p) => p.day <= lastRec - 5 && (p.recorded || p.day === first));
+    let from = back.length ? back.reduce((b, p) => Math.abs(p.day - (lastRec - 7)) <= Math.abs(b.day - (lastRec - 7)) ? p : b).day : first;
+    const list = stretches.filter((s) => s.at > from && s.at <= lastRec), gap = lastRec - from;
+    if(!list.length || !back.length) list.unshift(...stretches.filter((s) => s.at === from));
+    week = { from, to: lastRec, gain: cents(sum(list, (s) => s.gain)), r: chain(list), kind: !back.length ? 'first' : gap <= 9 ? 'week' : 'longer' };
+  }
+
+  const put = cents(sum(moves.filter((m) => m.net > 0), (m) => m.net)), out = cents(-sum(moves.filter((m) => m.net < 0), (m) => m.net));
+  const value = series[series.length - 1].value;
+  const held = moves.filter((m) => m.net > 0 && m.unlock_on && toDay(m.unlock_on) > today);
+  const outFunds = funds.map((f) => {
+    const v = fundAt(f, today), locked = Math.min(v, sum(held.filter((m) => m.fund_id === f.id), (m) => m.net));
+    return { id: f.id, value: v, asOf: f.values.length ? f.values[f.values.length - 1].day : null, share: value > 0 ? v / value : 0, locked: cents(locked), free: cents(v - locked) };
+  });
+  const gain = cents(value - put + out);
+  return {
+    state: lastRec === null ? 'waiting' : 'live',
+    moves, series, stretches, months, week, value, put, out, gain, gainPct: put > 0 ? gain / put : 0,
+    first, updated: lastRec, funds: outFunds, twr: chain(stretches), worst: worstFall(months.filter((m) => m.r !== null).map((m) => m.r)),
+    locked: cents(sum(outFunds, (f) => f.locked)), free: cents(sum(outFunds, (f) => f.free)),
+    unlocks: held.map((m) => ({ day: toDay(m.unlock_on), amount: m.net, fund_id: m.fund_id })).sort((a, b) => a.day - b.day)
+  };
+}
+
+// The biggest drop from a month-end high to a later low.
+function worstFall(rs){
+  let v = 1, top = 1, w = 0;
+  for(const r of rs){ v *= 1 + r; top = Math.max(top, v); w = Math.min(w, v / top - 1); }
+  return w;
+}
+
+// ETH over exactly the same days as the account. prices: Map(day → close in USDT).
+function eth(acc, prices){
+  const at = (day) => { for(let d = day; d > day - 4; d--) if(prices.has(d)) return prices.get(d); return null; };
+  const move = (a, b) => { const x = at(a), y = at(b); return x && y ? y / x - 1 : null; };
+  if(acc.state !== 'live' || !at(acc.first) || !at(acc.updated)) return null;
+  const line = [];                                         // the same money, moved on the same days, but held in ETH
+  let units = 0;
+  for(let d = acc.first; d <= acc.series[acc.series.length - 1].day; d++){
+    const p = at(d); if(!p) return null;
+    const before = units * p;
+    for(const m of acc.moves) if(m.day === d) units = Math.max(0, units + m.net / p);
+    line.push({ day: d, before, value: units * p });
+  }
+  const months = acc.months.map((m) => m.r === null ? null : m.to === m.from ? 0 : move(m.from, m.to));
+  const done = acc.months.map((m, i) => ({ r: m.r, e: months[i], open: m.open })).filter((x) => !x.open && x.r !== null && x.e !== null);
+  const side = (list) => list.length ? { n: list.length, me: sum(list, (x) => x.r) / list.length, eth: sum(list, (x) => x.e) / list.length } : null;
+  return { line, months, total: move(acc.first, acc.updated), week: move(acc.week.from, acc.week.to), worst: worstFall(months.filter((r) => r !== null)),
+    up: side(done.filter((x) => x.e > 0)), down: side(done.filter((x) => x.e < 0)) };
+}
+
+/* Smooth line through real points: monotone cubic, so it never goes above or below the points it joins.
+   The curve runs through the account without its money moves, and each move is then added as a straight step
+   on its own day, so a deposit can never look like growth.
+   Returns pieces of { c:[x0,y0, x1,y1, x2,y2, x3,y3] } (a curve) and { step:{day,a,b,net,moves} }. x is the day, y is dollars. */
+function curve(points, moves){
+  const n = points.length, netTo = (day, incl) => sum(moves.filter((m) => incl ? m.day <= day : m.day < day), (m) => m.net);
+  const X = points.map((p) => p.day), P = points.map((p) => p.value - netTo(p.day, true)), t = tangents(X, P), out = [];
+  for(let i = 0; i < n - 1; i++){
+    const h = X[i + 1] - X[i];
+    let seg = [X[i], P[i], X[i] + h / 3, P[i] + t[i] * h / 3, X[i + 1] - h / 3, P[i + 1] - t[i + 1] * h / 3, X[i + 1], P[i + 1]];
+    let net = netTo(X[i], true);
+    const inside = [...new Set(moves.filter((m) => m.day > X[i] && m.day <= X[i + 1]).map((m) => m.day))].sort((a, b) => a - b);
+    for(const day of inside){
+      let [a, b] = day < X[i + 1] ? split(seg, (day - seg[0]) / (seg[6] - seg[0])) : [seg, null];   // x is even along each piece, so this is exact
+      out.push({ c: a.map((v, k) => k % 2 ? v + net : v) });
+      const today = moves.filter((m) => m.day === day), add = sum(today, (m) => m.net), y = a[7] + net;
+      out.push({ step: { day, a: y, b: y + add, net: add, moves: today } });
+      net += add; seg = b;
+      if(!seg) break;
+    }
+    if(seg) out.push({ c: seg.map((v, k) => k % 2 ? v + net : v) });
+  }
+  return out;
+}
+function tangents(x, y){
+  const n = x.length, h = [], m = [], t = new Array(n).fill(0);
+  if(n < 2) return t;
+  for(let i = 0; i < n - 1; i++){ h[i] = x[i + 1] - x[i]; m[i] = (y[i + 1] - y[i]) / h[i]; }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for(let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (h[i - 1] + h[i]) / ((2 * h[i] + h[i - 1]) / m[i - 1] + (h[i] + 2 * h[i - 1]) / m[i]);
+  return t;
+}
+function split(c, t){
+  const mix = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const p = [[c[0], c[1]], [c[2], c[3]], [c[4], c[5]], [c[6], c[7]]];
+  const a = mix(p[0], p[1]), b = mix(p[1], p[2]), d = mix(p[2], p[3]), e = mix(a, b), f = mix(b, d), g = mix(e, f);
+  return [[...p[0], ...a, ...e, ...g], [...g, ...f, ...d, ...p[3]]];
+}
+
+// Round axis lines around the numbers, with room at the top for the value label.
+function axis(values, headroom){
+  const lo0 = Math.min(...values), hi0 = Math.max(...values), span = Math.max(hi0 - lo0, hi0 * 0.02, 1);
+  let step = 1;
+  for(let p = 1; ; p *= 10){ const s = [1, 2, 2.5, 5].map((k) => k * p).find((k) => span / k <= 4.2); if(s){ step = s; break; } }
+  const lo = Math.max(0, Math.floor((lo0 - span * 0.06) / step) * step), hi = Math.ceil((hi0 + span * headroom) / step) * step;
+  const ticks = []; for(let i = 0; lo + i * step <= hi + step / 1e6; i++) ticks.push(lo + i * step);
+  return { lo, hi, step, ticks };
+}
+
+// Working days (weekends and US federal holidays skipped), for "the statement arrives by".
+function holidays(y){
+  const nth = (m, wd, n) => { const f = new Date(Date.UTC(y, m, 1)).getUTCDay(); return Date.UTC(y, m, 1 + (wd - f + 7) % 7 + (n - 1) * 7) / DAY; };
+  const lastMon = (m) => { const l = new Date(Date.UTC(y, m + 1, 0)); return Date.UTC(y, m + 1, 0) / DAY - (l.getUTCDay() + 6) % 7; };
+  const fixed = (m, d) => { const t = Date.UTC(y, m, d) / DAY, w = new Date(t * DAY).getUTCDay(); return w === 6 ? t - 1 : w === 0 ? t + 1 : t; };
+  return new Set([fixed(0, 1), nth(0, 1, 3), nth(1, 1, 3), lastMon(4), fixed(5, 19), fixed(6, 4), nth(8, 1, 1), nth(9, 1, 2), fixed(10, 11), nth(10, 4, 4), fixed(11, 25)]);
+}
+function workingDay(m, n){                                 // the n-th working day of month m
+  let day = monthEnd(m - 1), off = holidays(Math.floor(m / 12));
+  while(n > 0){ day++; const w = new Date(day * DAY).getUTCDay(); if(w !== 0 && w !== 6 && !off.has(day)) n--; }
+  return day;
+}
+
+/* Check one new weekly value before it is saved. Returns { change, problem, warn }.
+   problem = cannot be saved. warn = looks unusual, save only after a second look. */
+function checkValue(input, limit = 0.1){
+  const { value, on, today } = input, day = toDay(on);
+  const moves = input.moves.map((m) => ({ day: toDay(m.moved_on), net: (m.kind === 'out' ? -1 : 1) * +m.amount })).sort((a, b) => a.day - b.day);
+  const values = input.values.map((v) => ({ day: toDay(v.value_on), value: +v.value })).sort((a, b) => a.day - b.day);
+  if(!(value >= 0) || !isFinite(value)) return { problem: 'Enter a number, such as 25000.' };
+  if(day > toDay(today)) return { problem: 'That date is in the future.' };
+  if(!moves.length || day < moves[0].day) return { problem: 'No money was in this fund on that date.' };
+  const before = values.filter((v) => v.day < day), same = values.find((v) => v.day === day), later = values.some((v) => v.day > day);
+  const expect = fundAt({ moves, values: before }, day), change = expect > 0 ? value / expect - 1 : null, warn = [];
+  if(change !== null && Math.abs(change) > limit) warn.push('jump');
+  if(change === null && value > 0) warn.push('empty');
+  if(same && same.value !== value) warn.push('replaces');
+  if(later) warn.push('older');
+  return { change, expect, replaces: same ? same.value : null, warn };
+}
+
+return { toDay, toIso, monthOf, monthEnd, addMonths, account, eth, curve, axis, workingDay, checkValue, worstFall };
+});
