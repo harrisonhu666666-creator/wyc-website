@@ -14,37 +14,166 @@
     var h=new Date().getHours(), ok=function(v){ return v==='light'||v==='dark'; };
     document.documentElement.setAttribute('data-theme', ok(q)? q : ok(s)? s : (h>=7&&h<19?'light':'dark')); })();
 </script>
-<link rel="stylesheet" href="/investor-portal/portal.css">
+<link rel="stylesheet" href="/investor-portal/account/dashboard.css">
 </head>
 <body data-page="account">
-<main class="page">
-  <a class="back" href="/">&larr; WYC Capital</a>
-  <div class="session" role="group" aria-label="Day or night session">
-    <button type="button" data-set="light" aria-pressed="false">Day</button>
-    <button type="button" data-set="dark" aria-pressed="false">Night</button>
-  </div>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14m0 0l-6-6m6 6l-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M14 5h5v14h-5M4 12h11m0 0l-4-4m4 4l-4 4"/></symbol>
+</defs></svg>
+<div class="wrap">
+  <p class="viewing" id="viewing" hidden></p>
+  <header class="top">
+    <div class="glass day" aria-hidden="true"></div>
+    <div class="glass night" aria-hidden="true"></div>
+    <div class="shade" aria-hidden="true"></div>
+    <div class="top-row">
+      <a class="brand" href="/" aria-label="WYC Capital home"><img src="/investor-portal/img/logo-white.png" alt="" width="158" height="31"></a>
+      <div class="tools">
+        <span class="chip price" id="price" title="ETH/USDT price from Binance" hidden>ETH/USDT <span id="price-now"></span><span class="faint" id="price-move"></span></span>
+        <div class="switch glassy" role="group" aria-label="Day or night" id="themes">
+          <button type="button" data-set="light"><i class="thumb"></i><span>Day</span></button>
+          <button type="button" data-set="dark"><i class="thumb"></i><span>Night</span></button>
+        </div>
+        <button type="button" class="chip" id="me" data-go="account" hidden></button>
+        <a class="chip" id="toadmin" href="/investor-portal/admin/" hidden>Admin</a>
+        <button type="button" class="chip round" id="signout" aria-label="Sign out"><svg class="ic" width="20" height="20"><use href="#i-exit"/></svg></button>
+      </div>
+    </div>
+    <div class="heads" id="heads">
+      <div class="head on" data-tab="overview"></div>
+      <div class="head" data-tab="performance"></div>
+      <div class="head" data-tab="strategy"></div>
+      <div class="head" data-tab="account"></div>
+      <div class="head" data-tab="documents"></div>
+    </div>
+    <div class="top-foot">
+      <nav class="tabs" aria-label="Dashboard" id="tabs">
+        <button type="button" data-go="overview" aria-current="page"><i class="thumb"></i><span>Overview</span></button>
+        <button type="button" data-go="performance"><i class="thumb"></i><span>Performance</span></button>
+        <button type="button" data-go="strategy"><i class="thumb"></i><span>Strategy</span></button>
+        <button type="button" data-go="account"><i class="thumb"></i><span>Account</span></button>
+        <button type="button" data-go="documents"><i class="thumb"></i><span>Documents</span></button>
+      </nav>
+      <button type="button" class="pill white latest" id="latest" data-go="documents" hidden><span></span> <svg class="ic" width="18" height="18"><use href="#i-next"/></svg></button>
+    </div>
+  </header>
 
-  <section class="panel wide" aria-labelledby="title">
-    <a href="/" class="logo" aria-label="WYC Capital home"><canvas id="logo" aria-hidden="true"></canvas></a>
-    <h1 id="title">Your documents</h1>
-    <p class="sub" id="sub">&nbsp;</p>
+  <main id="main">
+    <p class="card notice" id="msg" role="status" aria-live="polite" hidden></p>
 
-    <ul class="rows" id="docs" aria-label="Your statements and reports"></ul>
-    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <!-- Overview -->
+    <div class="tab" data-tab="overview">
+      <section class="card notice" id="ov-wait" hidden><h2 id="ov-wait-t"></h2><p class="small" id="ov-wait-d"></p></section>
+      <div class="row" data-need="money">
+        <section class="card chart" style="flex:999 1 560px">
+          <div class="card-top">
+            <div class="stack8"><h2>Your account over time</h2>
+              <div class="legend"><span><i style="border-color:var(--s1)"></i>Your account</span><span id="legend2" class="off"><i style="border-color:var(--eth)"></i><span id="legend2-t">&nbsp;</span></span></div></div>
+            <div class="switch soft" role="group" aria-label="Compare with" id="views">
+              <button type="button" data-view="account" aria-pressed="true"><i class="thumb"></i><span>Account</span></button>
+              <button type="button" data-view="eth" aria-pressed="false" hidden><i class="thumb"></i><span>ETH</span></button>
+              <button type="button" data-view="money" aria-pressed="false"><i class="thumb"></i><span>Money in</span></button>
+            </div>
+          </div>
+          <div class="plot" id="plot">
+            <div id="ticks" aria-hidden="true"></div>
+            <div class="sweep" aria-hidden="true"><div class="sweep-in">
+              <div class="fade"><svg viewBox="0 0 1000 300" preserveAspectRatio="none"><g class="scale"><path id="p-area" fill="var(--s1)"/></g></svg></div>
+              <svg class="lines" viewBox="0 0 1000 300" preserveAspectRatio="none"><g class="scale" fill="none" stroke-linejoin="round" stroke-linecap="round">
+                <path id="p-money" class="other" stroke="var(--eth)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+                <path id="p-eth" class="other" stroke="var(--eth)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+                <path id="p-acc" stroke="var(--s1)" stroke-width="3" vector-effect="non-scaling-stroke"/></g></svg>
+            </div></div>
+            <div id="marks"></div>
+            <div class="late" aria-hidden="true"><div class="mv rule" id="rule"></div><div class="mv dot" id="dot"></div><div class="mv cap" id="cap"><span id="cap-v"></span><span class="cap-d" id="cap-d"></span></div></div>
+            <div class="hit" id="hit" tabindex="0" role="slider" aria-label="Account value by date. Use the arrow keys." aria-valuemin="0"></div>
+          </div>
+          <div class="xaxis" id="xaxis" aria-hidden="true"></div>
+        </section>
+        <section class="card" style="flex:1 1 340px">
+          <h2>Your money</h2>
+          <div class="stack6"><span class="small" id="gain-t"></span><div class="bigline"><span class="big" id="gain"></span><span class="tag" id="gain-p"></span></div></div>
+          <div class="stack10 push"><div class="inout"><div class="solid grow-x" id="bar-in"></div><div class="stripe"></div></div><div class="ends small"><span id="bar-a"></span><span id="bar-b"></span></div></div>
+          <div class="facts" id="money-facts"></div>
+        </section>
+      </div>
+      <div class="grid3" data-need="money">
+        <section class="card" id="week-card"><h2 id="week-t">This week</h2><div class="bigline"><span class="big" id="week-usd"></span><span class="tag" id="week-p"></span></div><div class="stack16 push" id="week-bars"></div><p class="small">Left of the line is a loss. Right is a gain.</p></section>
+        <section class="card"><h2>Where your money is</h2><div class="where"><svg class="ring" id="ring" role="img" aria-label="Share of your account in each fund" width="140" height="140" viewBox="0 0 148 148"></svg><ul class="funds" id="fund-list"></ul></div>
+          <button type="button" class="pill soft push start" data-go="strategy">What each fund does <svg class="ic" width="18" height="18"><use href="#i-next"/></svg></button></section>
+        <section class="card"><h2>Taking money out</h2><div class="stack6"><span class="small">Available to request</span><span class="big" id="free"></span></div><div class="push lines-list" id="out-facts"></div><p class="small" id="out-note"></p></section>
+      </div>
+      <div class="row">
+        <section class="note" id="note" style="flex:999 1 500px" hidden><span id="note-k"></span><h2 id="note-t"></h2><p id="note-d"></p><button type="button" class="pill white start" id="note-go" data-go="documents" hidden></button></section>
+        <section class="card tight" style="flex:1 1 380px" id="next-card"><h2>What happens next</h2><div id="next"></div></section>
+      </div>
+    </div>
 
-    <p class="bar">
-      <a class="ghost" id="toadmin" href="/investor-portal/admin/" hidden>Admin</a>
-      <button type="button" class="ghost" id="signout">Sign out</button>
-    </p>
-    <p class="help">Questions? <a href="mailto:harrisonh@wyccapital.com">harrisonh@wyccapital.com</a></p>
-  </section>
+    <!-- Performance -->
+    <div class="tab" data-tab="performance">
+      <section class="card notice" id="pf-wait" hidden><h2>No returns yet</h2><p class="small">They appear here after your first update.</p></section>
+      <div class="row" data-need="live">
+        <section class="card" style="flex:999 1 560px"><div class="stack8"><h2 id="bars-t"></h2><div class="legend"><span><i style="border-color:var(--s1)"></i>Your account</span><span data-need="eth"><i style="border-color:var(--eth)"></i>ETH</span><span>Below the line is a loss</span></div></div><div class="bars" id="bars" role="img"></div></section>
+        <section class="card tight" style="flex:1 1 340px"><h2>Since you joined</h2><div id="since"></div></section>
+      </div>
+      <div class="grid2" id="sides" data-need="live"></div>
+      <section class="card" data-need="live"><h2>Month by month</h2><div class="scroll" tabindex="0" role="region" aria-label="Month by month"><table class="t" id="months" style="--min:880px"></table></div></section>
+      <p class="small under" id="eth-source"></p>
+    </div>
 
-  <footer class="foot">&copy; <span id="year">2026</span> WYC Capital</footer>
-</main>
-<script src="/assets/logo-mask.js"></script>
-<script src="/investor-portal/portal.js"></script>
+    <!-- Strategy: every word comes from the database -->
+    <div class="tab" data-tab="strategy">
+      <section class="card notice" id="st-wait" hidden><h2>Being written</h2><p class="small">Details about the strategy appear here soon.</p></section>
+      <div class="row" id="st-top">
+        <section class="card" id="st-draw" style="flex:999 1 540px"><div class="stack8"><h2 id="dr-t"></h2><div class="legend"><span><i style="border-color:var(--s1)"></i><span id="dr-up"></span></span><span><i style="border-color:var(--s4)"></i><span id="dr-down"></span></span><span><i style="border-color:var(--ink2)"></i><span id="dr-none"></span></span></div></div><div class="swing"><div class="sweep" aria-hidden="true"><div class="sweep-in"><svg id="swing" viewBox="0 0 1000 350" preserveAspectRatio="none"></svg></div></div></div><p class="small" id="dr-c"></p></section>
+        <section class="card tight" id="st-steps" style="flex:1 1 380px"><h2>How each trade works</h2><div id="steps"></div></section>
+      </div>
+      <div class="grid2 wide" id="all-funds"></div>
+      <div class="row">
+        <section class="card tight" id="st-limits" style="flex:1 1 380px"><h2>Limits and risks</h2><div id="limits"></div></section>
+        <section class="card" id="st-past" style="flex:1 1 480px"><h2>Strategies we have run</h2><div class="scroll" tabindex="0" role="region" aria-label="Strategies we have run"><table class="t" id="past" style="--min:560px"></table></div></section>
+      </div>
+    </div>
+
+    <!-- Account -->
+    <div class="tab" data-tab="account">
+      <section class="card" style="gap:24px"><h2>Account status</h2><ol class="status" id="status"></ol></section>
+      <div class="grid3">
+        <section class="card" id="split-card"><h2>How profits are shared</h2><div class="split"><div class="solid" id="split-a"></div><div id="split-b"></div></div><p class="mid" id="split-t"></p><p class="mid push line" id="split-n"></p></section>
+        <section class="card tight" id="terms-card"><h2>Your agreement</h2><div class="lines-list" id="terms"></div></section>
+        <section class="card tight"><h2>Your details</h2><div class="lines-list" id="details"></div><p class="small" style="margin-top:12px">Something wrong? Email us and we will fix it.</p></section>
+      </div>
+      <div class="row">
+        <section class="card" style="flex:999 1 540px"><h2>Money in and out</h2><div class="scroll" tabindex="0" role="region" aria-label="Money in and out"><table class="t" id="moves" style="--min:560px"></table></div></section>
+        <section class="card" style="flex:1 1 340px;gap:12px"><h2 style="margin-bottom:6px">Ask for something</h2>
+          <a class="pill soft ask" href="mailto:harrisonh@wyccapital.com?subject=Add%20money">Add money <svg class="ic" width="18" height="18"><use href="#i-next"/></svg></a>
+          <a class="pill soft ask" href="mailto:harrisonh@wyccapital.com?subject=Withdrawal%20request">Take money out <svg class="ic" width="18" height="18"><use href="#i-next"/></svg></a>
+          <a class="pill soft ask" href="mailto:harrisonh@wyccapital.com?subject=Question">Ask a question <svg class="ic" width="18" height="18"><use href="#i-next"/></svg></a>
+          <p class="small">These open an email to WYC. No money moves until we confirm with you.</p></section>
+      </div>
+    </div>
+
+    <!-- Documents -->
+    <div class="tab" data-tab="documents">
+      <section class="card"><div class="filters" role="group" aria-label="Show" id="filters">
+          <button type="button" class="pill" data-kind="all" aria-pressed="true">All</button>
+          <button type="button" class="pill" data-kind="statement" aria-pressed="false">Statements</button>
+          <button type="button" class="pill" data-kind="agreement" aria-pressed="false">Agreements</button></div>
+        <ul class="docs" id="docs"></ul><p class="small" id="docs-msg" role="status" aria-live="polite"></p></section>
+    </div>
+  </main>
+
+  <p class="small under" style="padding-top:8px">You could lose some or all of your money. Past performance does not guarantee future results. Your account is updated every week. Figures are reported by the manager and are not audited.</p>
+  <footer class="foot"><span id="foot-l"></span><span>&copy; <span id="year">2026</span> WYC Capital</span></footer>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="/investor-portal/config.js"></script>
+<script src="/investor-portal/calc.js"></script>
+<script src="/investor-portal/account/dashboard.js"></script>
 <script src="/investor-portal/app.js"></script>
 </body>
 </html>
