@@ -267,13 +267,18 @@ test('typed amounts: clear ones are read, unclear ones are refused', () => {
   for(const t of ['', '25,00', '25.000,50', '1,0000', '-5', '1e5', '25k', '12.345', 'abc', '1 000']) assert.equal(C.readMoney(t), null, t);
 });
 
-test('dots sit only on the first deposit and on recorded values', () => {
+test('dots sit only on the first deposit, the last recorded value of each month and the latest value', () => {
   const dots = (a) => a.series.filter((p) => p.dot).map((p) => [C.toIso(p.day), p.value]);
   const a = acc('2026-12-30', [mv('2026-10-01', 10000), mv('2026-11-10', 5000), mv('2026-12-20', 2000)], [val('2026-10-31', 10400), val('2026-11-30', 15300)]);
   assert.deepEqual(dots(a), [['2026-10-01', 10000], ['2026-10-31', 10400], ['2026-11-30', 15300]]);   // no dot on money that came after the last value
   assert.equal(a.value, 17300); assert.equal(a.series.length, 4);
   const b = acc('2026-12-30', [mv('2026-10-01', 1000), mv('2026-11-01', 1100, 'a', null, 'out'), mv('2026-12-01', 2000)], [val('2026-10-31', 1100), val('2026-12-28', 2050)]);
   assert.deepEqual(dots(b).map((d) => d[0]), ['2026-10-01', '2026-10-31', '2026-12-28']);              // nor on an emptied account
+  // weekly values: one dot a month, and the line still runs through every value
+  const weekly = [['2026-10-09', 1010], ['2026-10-16', 990], ['2026-10-23', 1030], ['2026-10-30', 1040], ['2026-11-06', 1000], ['2026-11-27', 1060], ['2026-12-04', 1050], ['2026-12-11', 1070]];
+  const c = acc('2026-12-15', [mv('2026-10-02', 1000)], weekly.map(([d, v]) => val(d, v)));
+  assert.deepEqual(dots(c), [['2026-10-02', 1000], ['2026-10-30', 1040], ['2026-11-27', 1060], ['2026-12-11', 1070]]);
+  for(const [d, v] of weekly) assert.ok(c.series.some((p) => C.toIso(p.day) === d && p.value === v), d);
 });
 
 test('all the unlocked money taken out on a day with no value: nothing is left as available', () => {

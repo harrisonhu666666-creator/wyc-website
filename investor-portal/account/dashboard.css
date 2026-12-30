@@ -235,3 +235,14 @@ span.small{line-height:1.35}
   .pills{gap:6px;margin-top:4px;min-height:0}.pills span{padding:7px 11px;font-size:13px}
   .top-foot{gap:10px}.latest{margin-bottom:0}
 }
+
+/* Live ETH market */
+#mk .mk-now{font-size:38px}#mk-plot{height:330px}#mk-svg{overflow:visible}
+#mk-svg .up,.mk-days .up{fill:var(--s1);background:var(--s1)}#mk-svg .dn,.mk-days .dn{fill:var(--s4);background:var(--s4)}#mk-svg .vol{opacity:.32}
+#mk-x span{transform:translateX(-50%)}
+.mk-last{position:absolute;left:0;right:0;top:0;border-top:1px dashed var(--s2);pointer-events:none;transition:transform .45s var(--ease)}
+.mk-last span{position:absolute;right:0;top:-13px;font-size:13px;line-height:18px;font-weight:500;padding:4px 9px;border-radius:999px;background:linear-gradient(180deg,#8A63FF,#5200FF);color:#fff;font-variant-numeric:tabular-nums}
+.mk-rule{position:absolute;top:0;left:0;width:1px;height:100%;background:var(--s2);opacity:0;pointer-events:none;transition:opacity .2s}.mk-rule.on{opacity:1}
+.mk-tip{position:absolute;left:0;top:0;opacity:0;transition:opacity .2s}.mk-tip.on{opacity:1}
+.mk-days{height:96px;display:flex;align-items:flex-end;gap:3px}.mk-days i{flex:1;border-radius:3px 3px 0 0}
+.mk-span{position:relative;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--s4),var(--s1))}.mk-span i{position:absolute;top:-5px;width:6px;height:18px;margin-left:-3px;border-radius:4px;background:var(--ink);outline:3px solid var(--card);transition:left .45s var(--ease)}

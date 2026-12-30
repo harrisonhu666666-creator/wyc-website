@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 const C = window.WYC_CALC, root = document.documentElement, $ = (id) => document.getElementById(id);
-const AGREEMENTS = false;   // investors see nothing about agreements while this is false. Set it to true to bring every part back.
+const { statements: STATEMENTS = false, agreements: AGREEMENTS = false } = window.WYC_SHOW || {}, DOCS = STATEMENTS || AGREEMENTS;   // switched in config.js
 const FEED = 'https://data-api.binance.vision/api/v3/', NS = 'http://www.w3.org/2000/svg';
 const EASE = 'cubic-bezier(.22,1,.36,1)', calm = matchMedia('(prefers-reduced-motion: reduce)');
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -54,6 +54,8 @@ function slide(btn, attr, value){
 }
 
 // ── Tabs ──
+// While statements and agreements are switched off there is no Documents tab, and #documents opens the Overview.
+document.querySelectorAll('#tabs [data-go="documents"]').forEach((b) => { b.hidden = false; }); if(!DOCS) document.querySelectorAll('[data-go="documents"],[data-tab="documents"]').forEach((x) => x.remove());
 const tabBtns = [...document.querySelectorAll('#tabs button')], names = tabBtns.map((b) => b.dataset.go);
 let tab = names.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
 let openTab = () => {};
@@ -83,22 +85,22 @@ async function feed(path){
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
   try{ const r = await fetch(FEED + path, { signal: stop.signal, referrerPolicy: 'no-referrer', credentials: 'omit' }); if(!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); }
 }
+// One price every 5 seconds for the whole page: the header and the market panel. Nothing is asked for while the page is hidden.
 function livePrice(){
-  const FRESH = 75000; let seen = 0, busy = false;
-  const age = () => { if(Date.now() - seen > FRESH) show('price', false); };
+  const FRESH = 20000, market = window.WYC_MARKET.start({ feed, slide, nextFrame, usd, usd2, calm }); let seen = 0, busy = false;
+  const old = () => Date.now() - seen > FRESH, drop = () => { if(old()){ show('price', false); market.hide(); } };
   async function tick(){
-    age();
     if(document.hidden || busy) return;
     busy = true;
     try{
       const j = await feed('ticker/24hr?symbol=ETHUSDT'), p = +j.lastPrice, c = +j.priceChangePercent;
       if(!(p > 0) || !isFinite(c)) throw new Error('bad price');
-      seen = Date.now(); say('price-now', usd2(p)); say('price-move', pct(c / 100) + ' in 24h'); show('price', true);
-    }catch(e){ show('price', false); }
+      seen = Date.now(); say('price-now', usd2(p)); say('price-move', pct(c / 100) + ' in 24h'); show('price', true); market.price(j);
+    }catch(e){ drop(); }
     busy = false;
   }
-  tick(); setInterval(tick, 30000);
-  document.addEventListener('visibilitychange', () => { if(!document.hidden) tick(); });
+  tick(); setInterval(() => { if(!document.hidden && !busy) drop(); tick(); }, 5000);
+  document.addEventListener('visibilitychange', () => { if(document.hidden) return; if(old()){ show('price', false); market.wait(); } tick(); });
 }
 async function ethCloses(today){
   const map = new Map(), pages = await Promise.all(C.ethPages(today).map((d) => feed('klines?symbol=ETHUSDT&interval=1d&limit=1000&startTime=' + d * 86400000)));
@@ -125,7 +127,7 @@ async function start(ctx){
       all(() => sb.from('money_moves').select('id, fund_id, kind, amount, moved_on, unlock_on').eq('investor_id', id).order('moved_on').order('id')),
       all(() => sb.from('account_values').select('id, fund_id, value_on, value').eq('investor_id', id).order('value_on').order('id')),
       one(sb.from('investor_terms').select('*').eq('investor_id', id).maybeSingle()),
-      all(() => sb.from('documents').select('id, kind, title, period, storage_path, created_at').eq('investor_id', id).order('created_at', { ascending: false }).order('id')),
+      !DOCS ? [] : all(() => sb.from('documents').select('id, kind, title, period, storage_path, created_at').eq('investor_id', id).order('created_at', { ascending: false }).order('id')),
       one(sb.from('funds').select('*').order('sort').order('id')),
       one(sb.from('portal_content').select('key, value'))
     ]);
@@ -139,14 +141,14 @@ async function start(ctx){
   // Every balance and return is counted before WYC takes its share of profit, and the page says so beside each one.
   const cut = V.terms.investor_share == null ? null : 100 - V.terms.investor_share; V.before = cut === 0 ? '' : 'efore WYC’s ' + (cut === null ? '' : plain(cut) + '% ') + 'share of profit';
   V.weekly = acc.state === 'live' && acc.week.kind !== 'longer'; show('weekly', V.weekly);   // only say "every week" when it is true
-  V.name = d.profile.full_name || V.email; V.latest = d.docs.filter((x) => x.kind === 'statement').sort((a, b) => periodOf(b) - periodOf(a))[0];
+  V.name = d.profile.full_name || V.email; V.latest = !STATEMENTS ? undefined : d.docs.filter((x) => x.kind === 'statement').sort((a, b) => periodOf(b) - periodOf(a))[0];
 
   // ETH prices usually arrive with the account. If they are slow, the page opens and they join when ready.
   let eth = null;
   const prices = acc.state === 'live' ? ethCloses(V.now).then((m) => { eth = C.eth(acc, m); }).catch(() => {}) : Promise.resolve();
   await Promise.race([prices, new Promise((ok) => setTimeout(ok, 900))]);
   const early = eth;
-  heads(V, eth); overview(V, eth); performancePage(V, eth); strategy(V); accountPage(V); documentsPage(V);
+  heads(V, eth); overview(V, eth); performancePage(V, eth); strategy(V); accountPage(V); if(DOCS) documentsPage(V);
   if(ctx.demo){ $('foot-l').replaceWith(h('span', null)); ctx.demo(document.querySelector('.foot').firstChild); }
   const panels = [...document.querySelectorAll('main .tab')];
   openTab = () => panels.forEach((x) => x.classList.toggle('on', x.dataset.tab === tab));
@@ -171,7 +173,7 @@ function heads(V, eth, onlyPerformance){
     performance: ['Your return since you joined', live ? pct(acc.twr) : 'Not yet', live ? [eth && eth.total !== null ? 'ETH ' + pct(eth.total) + ' over the same time' : null, up, V.before && 'B' + V.before] : ['Shown after your first update']],
     strategy: [done(st.kicker) || 'What we do with your money', done(st.headline) || 'Our strategy', (st.pills || []).filter((x) => x && !open(x))],
     account: [V.name, acc.state === 'empty' ? 'Your account is being set up' : 'Your account is active', acc.state === 'empty' ? [] : ['Investor since ' + mid(acc.first), and(acc.funds.map((f) => V.fundName(f.id)))]],
-    documents: [AGREEMENTS ? 'Monthly statements and your agreement' : 'Your monthly statements', 'Your documents', V.latest && V.latest.period ? ['Latest: ' + V.latest.period] : []]
+    documents: [!STATEMENTS ? 'Your agreement' : AGREEMENTS ? 'Monthly statements and your agreement' : 'Your monthly statements', 'Your documents', V.latest && V.latest.period ? ['Latest: ' + V.latest.period] : []]
   };
   document.querySelectorAll('#heads .head').forEach((box) => {
     if(onlyPerformance && box.dataset.tab !== 'performance') return;
@@ -230,7 +232,7 @@ function overview(V, eth){
   const list = [];
   if(has && !live) list.push(['Soon', 'Your first update']);
   const lastM = has ? C.monthOf(V.now) : null;
-  if(has && terms.statement_days != null){
+  if(STATEMENTS && has && terms.statement_days != null){
     // the statement for last month until it is due, then the one for this month
     let m = C.monthOf(V.now) - 1, by = C.workingDay(m + 1, terms.statement_days);
     const got = V.latest && V.latest.period === MON[((m % 12) + 12) % 12] + ' ' + Math.floor(m / 12);
@@ -295,9 +297,9 @@ const chart = (() => {
     for(const p of pieces){ if(p.step){ put(p.step.day, p.step.a); put(p.step.day, p.step.b); continue; } const c = p.c, n = Math.max(1, Math.ceil((x(c[6]) - x(c[0])) * W / 4));
       for(let i = 0; i <= n; i++){ const t = i / n, u = 1 - t; put(c[0] + (c[6] - c[0]) * t, u * u * u * c[1] + 3 * u * u * t * c[3] + 3 * u * t * t * c[5] + t * t * t * c[7]); } }
   }
-  // A small dot on every recorded value. Where they would crowd, some are left out; the pointer still finds them all.
+  // A small dot on every report date. Only if two would touch is one left out; the pointer still finds them all.
   function dots(){
-    const px = (p) => x(p.day) * W, gaps = pts.slice(1).map((p, i) => px(p) - px(pts[i])).sort((a, b) => a - b), GAP = gaps[gaps.length >> 1] < 14 ? 32 : 12, end = pts[pts.length - 1], keep = [];
+    const GAP = 11, px = (p) => x(p.day) * W, end = pts[pts.length - 1], keep = [];
     pts.forEach((p) => { if(!keep.length || p === end || (px(p) - px(keep[keep.length - 1]) >= GAP && px(end) - px(p) >= GAP)) keep.push(p); });
     const d = keep.map((p) => `M${f1(x(p.day) * 1000)} ${f1(y(p.value, base) * 300)}h.01`).join(''); $('p-ring').setAttribute('d', d); $('p-dots').setAttribute('d', d);
   }
@@ -438,7 +440,7 @@ function swing(){                                                               
 // ── Account ──
 function accountPage(V){
   const { acc, terms: t } = V, has = acc.state !== 'empty', fundsIn = acc.funds.map((f) => V.fundName(f.id));
-  $('status').replaceChildren(...[...(AGREEMENTS ? [['Agreement', t.signed_on ? 'Signed' : '']] : []), ['Money received', has ? mid(acc.first) : ''], ['Invested', and(fundsIn)], ['Latest statement', V.latest ? V.latest.period || mid(C.toDay(V.latest.created_at)) : '']]
+  $('status').replaceChildren(...[...(AGREEMENTS ? [['Agreement', t.signed_on ? 'Signed' : '']] : []), ['Money received', has ? mid(acc.first) : ''], ['Invested', and(fundsIn)], ...(STATEMENTS ? [['Latest statement', V.latest ? V.latest.period || mid(C.toDay(V.latest.created_at)) : '']] : [])]
     .map(([a, b]) => h('li', b ? null : 'todo', h('i', null, icon('tick', 17)), h('div', null, h('b', null, a), h('span', null, b || 'Not yet')))));
   const share = t.investor_share == null ? null : +t.investor_share;
   show('split-card', share !== null);
@@ -448,7 +450,7 @@ function accountPage(V){
     say('split-t', 'On a $1,000 profit, ' + usd(share * 10) + ' is yours and ' + usd(1000 - share * 10) + ' goes to WYC.'); say('split-n', done(t.profit_note)); show('split-n', !!done(t.profit_note));
   }
   const n = acc.unlocks[0], rows = facts([['Lock-up', t.lock_months == null ? '' : t.lock_months === 0 ? 'None' : count(t.lock_months, 'month') + ' per deposit'], ['Next unlock', has && t.lock_months != null ? (n ? mid(n.day) : 'None') : ''], ['Notice to withdraw', noticeText(t)],
-    ['Paid after notice ends', t.paid_days == null ? '' : 'Within ' + count(t.paid_days, 'business day')], ...(V.weekly ? [['Account updated', 'Every week']] : acc.updated != null ? [['Last updated', mid(acc.updated)]] : []), ['Monthly statement', t.statement_days == null ? '' : 'Within ' + count(t.statement_days, 'business day')]]);
+    ['Paid after notice ends', t.paid_days == null ? '' : 'Within ' + count(t.paid_days, 'business day')], ...(V.weekly ? [['Account updated', 'Every week']] : acc.updated != null ? [['Last updated', mid(acc.updated)]] : []), ['Monthly statement', !STATEMENTS || t.statement_days == null ? '' : 'Within ' + count(t.statement_days, 'business day')]]);
   $('terms').replaceChildren(...rows); show('terms-card', AGREEMENTS);
   $('details').replaceChildren(...facts([['Name', V.name], ['Funds', fundsIn.join(', ')], ['Email', V.email], ['Paid out in', t.payout_in]]));
   table('moves', ['Date', 'What', 'Fund', 'Amount', 'Unlocks'], has ? acc.moves.slice().reverse().map((m) => [mid(m.day), m.net > 0 ? 'Money in' : 'Money out', V.fundName(m.fund_id), usd(m.amount), m.net < 0 ? '–' : m.unlock_on && C.toDay(m.unlock_on) > V.now ? mid(C.toDay(m.unlock_on)) : 'Unlocked']) : [['No money in or out yet']]);
@@ -456,8 +458,8 @@ function accountPage(V){
 
 // ── Documents ──
 function documentsPage(V){
-  show('filters', AGREEMENTS);
-  const items = V.docs.filter((doc) => AGREEMENTS || doc.kind !== 'agreement').map((doc) => {
+  show('filters', STATEMENTS && AGREEMENTS);
+  const items = V.docs.filter((doc) => doc.kind === 'agreement' ? AGREEMENTS : STATEMENTS).map((doc) => {
     const type = { pdf: 'PDF', xlsx: 'Excel', csv: 'CSV' }[doc.storage_path.split('.').pop().toLowerCase()] || 'File', b = h('button', 'pill soft', icon('down'), h('span', null, type)), i = h('i', null, icon('file', 20)), sub = doc.period || mid(C.toDay(doc.created_at));
     b.type = 'button'; b.setAttribute('aria-label', 'Download ' + doc.title + ', ' + sub);
     b.addEventListener('click', async () => { b.disabled = true; say('docs-msg', ''); const ok = await V.fileLink(doc).catch(() => false); b.disabled = false; if(!ok) say('docs-msg', 'That file could not be opened. Please try again or email ' + V.contact + '.'); });

@@ -282,7 +282,9 @@ async function admin(){
   });
 
   // Upload
-  const up = $('upload');
+  const up = $('upload'), SHOW = window.WYC_SHOW || {}, seenBy = (kind) => !!(kind === 'agreement' ? SHOW.agreements : SHOW.statements);
+  const off = [SHOW.statements ? '' : 'Statements', SHOW.agreements ? '' : 'agreements'].filter(Boolean).join(' and '); $('docs-off').hidden = !off;
+  $('docs-off').textContent = off ? off[0].toUpperCase() + off.slice(1) + ' are hidden from investors for now. You can still upload them, and they appear once this is switched on in config.js.' : '';
   up.addEventListener('submit', async (e) => {
     e.preventDefault();
     const investor_id = up.investor.value, title = up.title.value.trim(), kind = up.kind.value, period = up.period.value.trim(), file = up.file.files[0];
@@ -304,7 +306,7 @@ async function admin(){
     if(r.error){ await sb.storage.from(BUCKET).remove([path]); say($('up-msg'), 'Not saved: ' + r.error.message); return; }
     const who2 = investors.find((i) => i.id === investor_id);
     up.reset(); up.investor.value = investor_id; up.kind.value = kind;
-    say($('up-msg'), '“' + title + '” is now in ' + (who2 ? who2.full_name : 'the investor') + '’s account.');
+    say($('up-msg'), '“' + title + (seenBy(kind) ? '” is now in ' + (who2 ? who2.full_name : 'the investor') + '’s account.' : '” is saved for ' + (who2 ? who2.full_name : 'the investor') + ', but hidden from investors for now.'));
     await load();
   });
 

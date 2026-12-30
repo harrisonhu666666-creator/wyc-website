@@ -56,7 +56,7 @@
         <button type="button" data-go="performance"><i class="thumb"></i><span>Performance</span></button>
         <button type="button" data-go="strategy"><i class="thumb"></i><span>Strategy</span></button>
         <button type="button" data-go="account"><i class="thumb"></i><span>Account</span></button>
-        <button type="button" data-go="documents"><i class="thumb"></i><span>Documents</span></button>
+        <button type="button" data-go="documents" hidden><i class="thumb"></i><span>Documents</span></button>
       </nav>
       <button type="button" class="pill white latest" id="latest" data-go="documents" hidden><span></span> <svg class="ic" width="18" height="18"><use href="#i-next"/></svg></button>
     </div>
@@ -101,6 +101,28 @@
           <div class="stack6"><span class="small" id="gain-t"></span><div class="bigline"><span class="big" id="gain"></span><span class="tag" id="gain-p"></span></div><span class="small" id="gain-n"></span></div>
           <div class="stack10 push"><div class="inout"><div class="solid grow-x" id="bar-in"></div><div class="stripe"></div></div><div class="ends small"><span id="bar-a"></span><span id="bar-b"></span></div></div>
           <div class="facts" id="money-facts"></div>
+        </section>
+      </div>
+      <div class="row" id="mk" hidden>
+        <section class="card chart" style="flex:999 1 560px">
+          <div class="card-top">
+            <div class="stack8"><h2>ETH market, live</h2><div class="bigline"><span class="big mk-now" id="mk-now"></span><span class="tag" id="mk-chg"></span></div></div>
+            <div class="switch soft" role="group" aria-label="Time shown" id="mk-range"><button type="button" data-r="d" aria-pressed="true"><i class="thumb"></i><span>24 hours</span></button><button type="button" data-r="w" aria-pressed="false"><i class="thumb"></i><span>7 days</span></button><button type="button" data-r="m" aria-pressed="false"><i class="thumb"></i><span>30 days</span></button></div>
+          </div>
+          <div class="plot" id="mk-plot"><div class="ticks on" id="mk-ticks" aria-hidden="true"></div>
+            <svg id="mk-svg" aria-hidden="true"><path id="mk-vup" class="up vol"/><path id="mk-vdn" class="dn vol"/><path id="mk-up" class="up"/><path id="mk-dn" class="dn"/></svg>
+            <div class="mk-last" id="mk-last" aria-hidden="true"><span id="mk-last-t"></span></div><div class="mk-rule" id="mk-rule" aria-hidden="true"></div>
+            <div class="cap mk-tip" id="mk-tip" aria-hidden="true"><span id="mk-tip-v"></span><span class="cap-d" id="mk-tip-d"></span></div>
+            <div class="hit" id="mk-hit" tabindex="0" role="slider" aria-label="ETH price by time. Use the arrow keys." aria-valuemin="0"></div></div>
+          <div class="xaxis" id="mk-x" aria-hidden="true"></div>
+          <p class="small">The price of ETH on Binance, not your account.</p>
+        </section>
+        <section class="card" style="flex:1 1 340px" id="mk-side" hidden>
+          <h2>How much ETH moves in a day</h2>
+          <div class="stack10"><div class="bigline"><span class="big" id="mk-avg"></span><span class="tag" id="mk-mood"></span></div><p class="small" id="mk-usual"></p></div>
+          <div class="stack8"><div class="mk-days" id="mk-days" aria-hidden="true"></div><div class="ends small"><span>30 days ago</span><span>Yesterday</span></div></div>
+          <div class="stack10 push line"><span class="small">Last 24 hours, low to high</span><div class="mk-span"><i id="mk-at"></i></div><div class="ends small"><span id="mk-lo"></span><span id="mk-hi"></span></div></div>
+          <div class="ends small line"><span>Traded on Binance in 24 hours</span><span id="mk-vol" style="color:var(--ink)"></span></div>
         </section>
       </div>
       <div class="grid3" data-need="money">
@@ -175,6 +197,7 @@
 <script src="/investor-portal/vendor/supabase-js-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
 <script src="/investor-portal/config.js"></script>
 <script src="/investor-portal/calc.js"></script>
+<script src="/investor-portal/account/market.js"></script>
 <script src="/investor-portal/account/dashboard.js"></script>
 <script src="/investor-portal/app.js"></script>
 </body>
