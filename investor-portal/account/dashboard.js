@@ -224,7 +224,7 @@ function overview(V, eth){
     const next = acc.unlocks[0], notice = noticeText(terms);
     say('free', usd(acc.free));
     $('out-facts').replaceChildren(...facts([['Still locked', usd(acc.locked)], ['Next unlock', next ? mid(next.day) : 'None'], ['Notice needed', notice]]));
-    say('out-note', acc.updated != null ? 'Based on ' + parts(acc.updated).d + ' ' + MON[parts(acc.updated).m] + (V.before ? ', b' + V.before : '') + '. What you receive depends on the value on the day you take it out.' : 'What you receive depends on the value on the day you take it out.');
+    say('out-note', acc.updated != null ? 'Based on ' + parts(acc.updated).d + ' ' + MON[parts(acc.updated).m] + (V.before ? ', b' + V.before : '') + '. ' + (acc.locked > 0 ? 'Profit on a locked deposit is locked with it. ' : '') + 'What you receive depends on the value on the day you take it out.' : (acc.locked > 0 ? 'Profit on a locked deposit is locked with it. ' : '') + 'What you receive depends on the value on the day you take it out.');
   }
   // Monthly note
   const n = V.content.note || {}, title = done(n.title);
@@ -241,7 +241,7 @@ function overview(V, eth){
     if(got || by < V.now || m < C.monthOf(acc.first)){ m = lastM; by = C.workingDay(m + 1, terms.statement_days); }
     list.push(['By ' + short(by), MON[m % 12] + ' statement arrives here']);
   }
-  acc.unlocks.slice(0, 4).forEach((u) => list.push([short(u.day), 'Your ' + usd(u.amount) + ' in ' + V.fundName(u.fund_id) + ' is no longer locked']));
+  acc.unlocks.slice(0, 4).forEach((u) => list.push([short(u.day), 'Your ' + usd(u.amount) + ' deposit in ' + V.fundName(u.fund_id) + ' and any profit on it are no longer locked']));
   if(acc.free > 0) list.push(['Any day', 'Ask to take money out.' + (terms.notice_count > 0 ? ' It is paid ' + (terms.paid_days ? 'within ' + count(terms.paid_days, 'business day') + ' after ' + noticeText(terms) + '’ notice.' : noticeText(terms) + ' after you ask.') : terms.paid_days ? ' It is paid within ' + count(terms.paid_days, 'business day') + '.' : '')]);
   show('next-card', list.length > 0);
   $('next').replaceChildren(...list.map(([a, b]) => h('div', 'next', h('b', null, a), h('span', null, b))));

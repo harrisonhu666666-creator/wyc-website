@@ -39,6 +39,7 @@ WYC Capital is a quantitative fund that trades volatility. This repo is its publ
 ## Decisions (founder)
 - An investor sees only their own return: never another investor's, never a fund-wide figure.
 - Account values come from the spreadsheet Harrison already updates each week. He drops it into the admin page; nobody types values one by one.
+- Profit on a locked deposit is locked too: "Available to request" shows nothing from a deposit, or its profit, until that deposit unlocks. With several deposits in one fund, each one's share is what it has grown to since its own date. Money taken out comes from unlocked deposits first.
 - Values, gains and returns are shown before WYC's share of profit, and the page says so beside each one.
 - No shine of any kind: no foil, sheen, light sweeps, glints or glow.
 - Mouse effect stays tiny and quiet; no ripples or colour changes.

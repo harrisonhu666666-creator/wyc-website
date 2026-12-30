@@ -7,6 +7,7 @@
              A value is the end of that day, including any money that moved that day.
    Rules
      - Gain = value − money in + money out. A deposit is never a gain.
+     - Profit on a locked deposit is locked too, until that deposit unlocks.
      - Nothing is invented: between two recorded values the only thing added is money that really moved.
      - A month gets a return only when it has a value near its start and its end. A longer or shorter stretch keeps its own dates.
      - Return is time-weighted: worked out between each pair of recorded values, then multiplied together.
@@ -40,6 +41,27 @@ function fundAt(f, day){
   for(const v of f.values){ if(v.day > day) break; base = v.value; from = v.day; }
   for(const m of f.moves) if(m.day > from && m.day <= day) base = Math.max(0, base + m.net);   // one move at a time: an emptied fund starts again from 0
   return cents(base);
+}
+
+/* What each deposit in one fund has grown to by `today`. Every stretch grows each deposit at the fund's own return, for
+   the days it was there; the parts always add up to the fund's value. Money taken out comes from unlocked deposits
+   first, then from the one that unlocks soonest. */
+function deposits(f, today){
+  const lots = [], days = [...new Set([...f.values.map((v) => v.day), ...f.moves.map((m) => m.day)])].filter((d) => d <= today).sort((a, b) => a - b), lastRec = f.values.length ? f.values[f.values.length - 1].day : -Infinity;
+  const total = () => sum(lots, (l) => l.value); let from = null, v0 = 0;
+  for(const day of days.filter((d) => d > lastRec || f.values.some((v) => v.day === d))){
+    const flows = f.moves.filter((m) => m.day <= day && (from === null || m.day > from)), v1 = fundAt(f, day), start = v0 > 0 ? from : Math.min(day, ...flows.map((m) => m.day)) - 1, { r } = stretch(v0, v1, start, day, flows);
+    lots.forEach((l) => { l.value *= 1 + r; });
+    for(const m of flows){
+      const worth = Math.abs(m.net) * Math.max(0, 1 + r * (day - m.day + (m.net > 0 ? 1 : 0)) / (day - start));
+      if(m.net > 0){ lots.push({ move: m, unlock: m.unlock_on ? toDay(m.unlock_on) : -Infinity, value: worth }); continue; }
+      let left = worth; for(const l of lots.slice().sort((a, b) => a.unlock - b.unlock || a.move.day - b.move.day)){ const take = Math.min(left, l.value); l.value -= take; left -= take; }
+    }
+    const now = total();
+    if(now > 0) lots.forEach((l) => { l.value *= v1 / now; }); else if(v1 > 0 && lots.length) lots[lots.length - 1].value = v1;
+    from = day; v0 = v1;
+  }
+  return lots;
 }
 
 // Return over one stretch, from the end of day `from` to the end of day `to`. flows: [{day, net}], in date order, with from < day <= to.
@@ -123,9 +145,9 @@ function account(input){
 
   const put = cents(sum(moves.filter((m) => m.net > 0), (m) => m.net)), out = cents(-sum(moves.filter((m) => m.net < 0), (m) => m.net));
   const value = series[series.length - 1].value;
-  const held = moves.filter((m) => m.net > 0 && m.unlock_on && toDay(m.unlock_on) > today);
+  const held = [];                                         // deposits still locked. The profit on a locked deposit is locked with it
   const outFunds = funds.map((f) => {
-    const v = fundAt(f, today), locked = Math.min(v, sum(held.filter((m) => m.fund_id === f.id), (m) => m.net));
+    const v = fundAt(f, today), mine = deposits(f, today).filter((l) => l.unlock > today && l.value >= 0.005), locked = Math.min(v, cents(sum(mine, (l) => l.value))); held.push(...mine);
     return { id: f.id, value: v, asOf: f.values.length ? f.values[f.values.length - 1].day : null, share: value > 0 ? v / value : 0, locked: cents(locked), free: cents(v - locked) };
   });
   const gain = cents(value - put + out);
@@ -134,7 +156,7 @@ function account(input){
     moves, series, stretches, months, week, value, put, out, gain, gainPct: put > 0 ? gain / put : 0,
     first, updated: lastRec, funds: outFunds, twr: chain(stretches), worst: worstFall(months.filter((m) => m.r !== null).map((m) => m.r)),
     locked: cents(sum(outFunds, (f) => f.locked)), free: cents(sum(outFunds, (f) => f.free)),
-    unlocks: held.map((m) => ({ day: toDay(m.unlock_on), amount: m.net, fund_id: m.fund_id })).sort((a, b) => a.day - b.day)
+    unlocks: held.map((l) => ({ day: l.unlock, amount: l.move.net, value: cents(l.value), fund_id: l.move.fund_id })).sort((a, b) => a.day - b.day)
   };
 }
 

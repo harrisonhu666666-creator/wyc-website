@@ -85,8 +85,9 @@ test('any mix of moves: a return is never below −100%, and gains add up', () =
   for(let k = 0; k < 3000; k++){
     const moves = [mv(day(0), 100 + Math.round(rnd() * 5e4))], values = [];
     for(let i = 1; i < 60; i++){ if(rnd() < 0.08) moves.push(mv(day(i), 1 + Math.round(rnd() * 9e4), rnd() < 0.3 ? 'b' : 'a', null, rnd() < 0.5 ? 'in' : 'out')); if(rnd() < 0.2) values.push(val(day(i), Math.round(rnd() * 8e4))); }
+    moves.forEach((x) => { if(x.kind === 'in' && rnd() < 0.5) x.unlock_on = day(40 + Math.round(rnd() * 60)); });
     const a = acc(day(60), moves, values);
-    assert.ok(a.stretches.every((s) => Number.isFinite(s.r) && s.r >= -1) && a.twr >= -1 && a.worst >= -1 && a.value >= 0, JSON.stringify({ moves, values }));
+    assert.ok(a.stretches.every((s) => Number.isFinite(s.r) && s.r >= -1) && a.twr >= -1 && a.worst >= -1 && a.value >= 0 && a.free >= 0 && a.locked >= 0 && a.free <= a.value + 0.01 && a.funds.every((f) => f.free >= 0 && f.locked >= 0 && f.free <= f.value), JSON.stringify({ moves, values }));
     near(a.stretches.reduce((t, s) => t + s.gain, 0), a.gain, 0.02); near(a.months.reduce((t, m) => t + m.gain, 0), a.gain, 0.02);
   }
 });
@@ -103,16 +104,25 @@ test('an old last value is not called this week', () => {
   assert.equal(acc('2026-11-30', [mv('2026-11-01', 10000)], v).week.kind, 'week'); assert.equal(acc('2026-12-30', [mv('2026-11-01', 10000)], v).week.kind, 'longer');
 });
 
-// A year with one long gap: 10,000 in on 15 Jan, nothing recorded until 1 May (+30%), then month ends: −10%, +5%.
-const GAP = [[mv('2026-01-15', 10000)], [val('2026-05-01', 13000), val('2026-05-31', 11700), val('2026-06-30', 12285)]];
+// One long gap: 10,000 in on 10 Mar, nothing recorded until 1 Aug (+30%), then month ends: −10%, +5%.
+const GAP = [[mv('2026-03-10', 10000)], [val('2026-08-01', 13000), val('2026-08-31', 11700), val('2026-09-30', 12285)]];
 test('a long stretch is never credited to one month', () => {
-  const a = acc('2026-07-20', ...GAP), m = a.months;
-  assert.deepEqual(m.map((x) => [x.m, C.toIso(x.from), C.toIso(x.last)]), [[null, '2026-01-15', '2026-05-01'], [2026 * 12 + 4, '2026-05-01', '2026-05-31'], [2026 * 12 + 5, '2026-05-31', '2026-06-30']]);
+  const a = acc('2026-10-20', ...GAP), m = a.months;
+  assert.deepEqual(m.map((x) => [x.m, C.toIso(x.first), C.toIso(x.last)]), [[null, '2026-03-10', '2026-08-01'], [2026 * 12 + 7, '2026-08-01', '2026-08-31'], [2026 * 12 + 8, '2026-08-31', '2026-09-30']]);
   near(m[0].r, 0.3); near(m[1].r, -0.1); near(m[2].r, 0.05); assert.deepEqual(m.map((x) => x.whole), [false, true, true]);
-  near(a.twr, 0.2285); near(a.worst, -0.1);                                // before: May was +17% and the fall was hidden
-  const e = C.eth(a, new Map(Array.from({ length: 200 }, (_, i) => [C.toDay('2026-01-15') + i, 2000 + i]))); assert.equal(e.up.n, 2); near(e.up.me, -0.025); assert.equal(e.down, null);
+  near(a.twr, 0.2285); near(a.worst, -0.1);
+  const e = C.eth(a, new Map(Array.from({ length: 230 }, (_, i) => [C.toDay('2026-03-10') + i, 2000 + i]))); assert.equal(e.up.n, 2); near(e.up.me, -0.025); assert.equal(e.down, null);
 });
-test('a fall inside a long stretch still counts as a fall', () => near(acc('2026-07-20', [mv('2026-01-15', 10000)], [val('2026-05-01', 8000), val('2026-05-31', 8080)]).worst, -0.2));
+test('weekly values that never land on a month end still give every month its own return', () => {
+  for(let shift = 0; shift < 7; shift++){                                   // whichever weekday the values fall on
+    const start = C.toDay('2026-02-28'), end = C.toDay('2026-12-07'), worth = (d) => 10000 * Math.pow(1.001, d - start), values = [];
+    for(let d = start + 1 + shift; d <= end; d += 7) values.push(val(C.toIso(d), Math.round(worth(d) * 100) / 100));
+    const a = acc('2026-12-20', [mv('2026-02-28', 10000)], values), months = a.months.filter((m) => m.whole);
+    assert.deepEqual(months.map((m) => m.m % 12), [2, 3, 4, 5, 6, 7, 8, 9, 10]); assert.equal(a.months.length - months.length, a.updated > months.at(-1).last ? 1 : 0);
+    months.forEach((m) => { const days = m.last - m.first; assert.ok(days >= 27 && days <= 36); near(m.r, Math.pow(1.001, days) - 1, 1e-5); });
+  }
+});
+test('a fall inside a long stretch still counts as a fall', () => near(acc('2026-10-20', [mv('2026-03-10', 10000)], [val('2026-08-01', 8000), val('2026-08-31', 8080)]).worst, -0.2));
 test('a month needs a value near both ends', () => {
   const rows = (today, moves, values) => acc(today, moves, values).months.map((x) => (x.whole ? 'month ' : x.open ? 'so far ' : 'dates ') + C.toIso(x.first).slice(5) + ' ' + C.toIso(x.last).slice(5));
   assert.deepEqual(rows('2026-12-20', [mv('2026-10-01', 100)], [val('2026-10-28', 101), val('2026-12-03', 102), val('2026-12-18', 103)]), ['month 10-01 10-28', 'month 10-28 12-03', 'so far 12-03 12-18']);
@@ -162,8 +172,24 @@ test('a month with no value is not a month of its own', () => {
 test('two funds, one locked', () => {
   const a = acc('2026-12-30', [mv('2026-09-01', 50000, 'a', '2026-12-01'), mv('2026-11-02', 20000, 'b', '2027-02-02')],
     [val('2026-12-28', 52000, 'a'), val('2026-12-28', 21000, 'b')]);
-  assert.equal(a.value, 73000); assert.equal(a.gain, 3000); assert.equal(a.locked, 20000); assert.equal(a.free, 53000);
+  assert.equal(a.value, 73000); assert.equal(a.gain, 3000); assert.equal(a.locked, 21000); assert.equal(a.free, 52000); assert.equal(a.unlocks[0].amount, 20000);   // the 1,000 profit is locked too
   near(a.funds[0].share + a.funds[1].share, 1); assert.deepEqual(a.unlocks.map((u) => C.toIso(u.day)), ['2027-02-02']);
+});
+
+test('profit on a locked deposit is locked; each deposit grows from its own date', () => {
+  const lock = (d, n, until) => mv(d, n, 'a', until), out = (d, n) => mv(d, n, 'a', null, 'out');
+  // 10,000 doubles, then 10,000 more arrives and both grow 10%: 22,000 free, 11,000 locked
+  const m = [lock('2026-06-01', 10000, '2026-09-01'), lock('2026-11-01', 10000, '2027-02-01')], v = [val('2026-10-31', 20000), val('2026-12-28', 33000)];
+  let a = acc('2026-12-30', m, v); assert.equal(a.free, 22000); assert.equal(a.locked, 11000);
+  a = acc('2027-02-01', m, v); assert.equal(a.free, 33000); assert.deepEqual(a.unlocks, []);
+  // taking out 5,000 comes from the unlocked money, whichever order they were deposited in
+  a = acc('2026-12-30', [...m, out('2026-12-29', 5000)], v); assert.equal(a.free, 17000); assert.equal(a.locked, 11000);
+  a = acc('2026-12-30', [lock('2026-06-01', 10000, '2027-06-01'), mv('2026-07-01', 10000), out('2026-12-29', 4000)], [val('2026-07-01', 20000), val('2026-12-28', 22000)]); near(a.free, 7000, 0.02); near(a.locked, 11000, 0.02);
+  // taking out more than was unlocked leaves less locked, never a negative
+  a = acc('2026-12-30', [...m, out('2026-12-29', 25000)], v); assert.equal(a.free, 0); assert.equal(a.locked, 8000);
+  a = acc('2026-12-30', [...m, out('2026-12-29', 40000)], v); assert.equal(a.free, 0); assert.equal(a.locked, 0); assert.deepEqual(a.unlocks, []);
+  // everything still locked: nothing to take out, in profit or in loss
+  for(const x of [10900, 9100]) assert.equal(acc('2026-12-30', [lock('2026-12-01', 10000, '2027-03-01')], [val('2026-12-28', x)]).free, 0);
 });
 
 test('loss while locked: never more locked than it is worth', () => {
