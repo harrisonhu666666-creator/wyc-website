@@ -1,10 +1,11 @@
 # WYC · Plan · Build
 
 ## Being built
-- Investor dashboard: preview ready (design only, in Claude Design). Next: founder's OK on the look, then build it into the portal.
+- Investor dashboard: look approved, being built into the Investor Portal. Updated every week, smooth motion on every click, live ETH/USDT price from Binance. Next: preview for the founder's OK, then live.
 
 ## To-dos (founder)
 - Have a lawyer review the Privacy Policy. Why: it is preliminary. Next: Claude updates the text with their edits.
+- Send each investor's name, email, fund, deposits and dates (never passwords, and never in this repo). Why: their dashboards need it. Next: Claude helps you enter them in the private admin page.
 
 ## Backlog
 - Nothing right now.
