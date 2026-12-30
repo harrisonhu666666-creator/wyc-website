@@ -53,6 +53,11 @@
       <label class="drop" id="drop"><b>Drop the file here</b><span>or click to choose it. Excel (.xlsx) or CSV.</span><input id="file" type="file" accept=".xlsx,.csv" aria-describedby="file-note"></label>
       <p class="note" id="file-note">It needs the columns Investor, Date and Value, and Fund for anyone in two funds. The file is read on this computer and is not uploaded. Nothing is saved until you press Save.</p>
       <p class="msg" id="values-msg" role="status" aria-live="polite"></p>
+      <div id="file-sheets" hidden>
+        <h2>Which sheet?</h2>
+        <p class="lead" id="sheets-t" role="status"></p>
+        <p class="bar left" id="sheets-list"></p>
+      </div>
       <div id="file-box" hidden>
         <h2>Check before saving</h2>
         <p class="lead" id="file-line"></p>
@@ -196,6 +201,7 @@
 <script src="/investor-portal/calc.js"></script>
 <script src="/investor-portal/admin/columns.js"></script>
 <script src="/investor-portal/admin/sheet.js"></script>
+<script src="/investor-portal/admin/checks.js"></script>
 <script src="/investor-portal/admin/admin.js"></script>
 <script src="/investor-portal/app.js"></script>
 </body>

@@ -4,9 +4,7 @@
 (function(){
 'use strict';
 const C = window.WYC_CALC, $ = (id) => document.getElementById(id);
-const usd = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: Math.round(n * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 });
-const pct = (r) => (r < 0 ? '−' : '+') + (Math.abs(r) * 100).toFixed(1) + '%';
-const nice = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const { compare, saveMove, usd, pct, nice } = window.WYC_CHECKS;
 const texts = (x) => typeof x === 'string' ? [x] : Object.values(x || {}).flatMap(texts);
 const PART = 'Saved. Wording with [brackets] stays hidden from investors.';
 const NO_NUMBER = 'Enter a number, such as 25000 or 29,595.35.';
@@ -61,54 +59,34 @@ function start({ sb, today }){
   // ── Account values: they come from the spreadsheet, and one can be corrected by hand ──
   const STALE = 9;                                                     // days without a new value before it is worth a look
   const lastOf = (who, fund) => of(values, who, fund).at(-1), count = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
-  const same = (x) => String(x || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 
-  /* Compare rows of { line, investor, fund, day, value } with what is saved. This is the only way in for new values,
-     so another source can be plugged in here. Returns what can be saved, what is already saved and what can't be used. */
-  function compare(rows){
-    const fresh = [], bad = [], seen = new Map(); let already = 0;
-    rows.slice().sort((a, b) => (a.day || '') < (b.day || '') ? -1 : (a.day || '') > (b.day || '') ? 1 : a.line - b.line).forEach((x) => {
-      const no = (why) => bad.push({ line: x.line, text: 'Line ' + x.line + ', ' + (x.investor || 'no name') + ': ' + why });
-      const who = people.filter((p) => x.investor && (same(p.full_name) === same(x.investor) || same(p.email) === same(x.investor)));
-      if(who.length !== 1) return no(who.length ? 'two investors have this name. Use the email instead.' : 'no investor with this name. Check the spelling against the Investors list.');
-      const id = who[0].id, mine = [...new Set(moves.filter((y) => y.investor_id === id).map((y) => y.fund_id))];
-      if(!mine.length) return no('no deposit has been entered. Add it under Money in and out first.');
-      const fund = x.fund ? funds.find((f) => same(f.name) === same(x.fund)) : mine.length === 1 ? { id: mine[0] } : null;
-      if(!fund) return no(x.fund ? 'no fund is called “' + x.fund + '”.' : 'in more than one fund, so the file needs a Fund column.');
-      if(!x.day) return no('the date could not be read.');
-      if(x.value === null) return no(x.shown ? '“' + x.shown + '” is not a clear amount.' : 'the value is empty.');
-      const key = id + '|' + fund.id + '|' + x.day, twin = seen.get(key);
-      if(twin !== undefined){ if(twin !== x.value) no('a second, different value for ' + nice(x.day) + '. Only the first one is used.'); return; }
-      seen.set(key, x.value);
-      const saved = of(values, id, fund.id), old = saved.find((v) => v.value_on === x.day);
-      if(old && +old.value === x.value){ already++; return; }
-      // Compare with the last value that looks right, whether it is saved or comes earlier in this file.
-      const base = [...saved, ...fresh.filter((f) => f.row.investor_id === id && f.row.fund_id === fund.id && !f.warn.length).map((f) => f.row)], c = C.checkValue({ value: x.value, on: x.day, today, moves: of(moves, id, fund.id), values: base });
-      if(c.problem) return no(c.problem.charAt(0).toLowerCase() + c.problem.slice(1));
-      const warn = [], before = base.filter((v) => v.value_on < x.day).sort((a, b) => a.value_on < b.value_on ? -1 : 1).at(-1);
-      if(c.warn.includes('jump')) warn.push('A change of ' + pct(c.change) + '. Expected near ' + usd(c.expect) + '. Was money added or taken out and not entered yet?');
-      if(c.warn.includes('empty')) warn.push('This account was at $0 before. Has the deposit been entered?');
-      if(c.warn.includes('replaces')) warn.push('Replaces ' + usd(c.replaces) + (old.source === 'correction' ? ', which you entered by hand.' : ', already saved for that day.'));
-      else if(c.warn.includes('older')) warn.push('Newer values are already saved. This one would be added before them.');
-      fresh.push({ row: { investor_id: id, fund_id: fund.id, value_on: x.day, value: x.value, source: 'file' }, warn, before, change: c.change });
-    });
-    return { fresh, bad: bad.sort((a, b) => a.line - b.line).map((x) => x.text), already };
-  }
   let found = null, reading = 0;
-  function closeFile(){ found = null; reading++; $('file-box').hidden = true; $('file').value = ''; }
+  function closeFile(){ found = null; reading++; $('file-box').hidden = $('file-sheets').hidden = true; $('file').value = ''; }
   function countFile(){ const n = found.fresh.filter((x) => x.tick.checked).length, b = $('file-save'); b.textContent = n ? 'Save ' + count(n, 'value') : 'Nothing to save'; b.disabled = !n; }
   async function takeFile(file){
     closeFile(); const mine = reading; say('values-msg', 'Reading…');
     if(!ready && !(await load())){ say('values-msg', 'The accounts could not be loaded, so nothing can be compared yet. Reload the page.'); return; }
-    let got, sheet;
+    let got;
     try{
       const book = await window.WYC_SHEET.read(file);
-      for(const s of book.sheets){ const t = window.WYC_COLUMNS.pick(s.rows, book.from1904); if(!got || (got.problem && t.rows)){ got = t; sheet = s.name; } if(t.rows) break; }
-      if(!got) got = { problem: 'This file is empty.' }; else if(got.rows && !got.rows.length) got = { problem: 'There are headings but no values under them.' };
+      got = window.WYC_COLUMNS.tables(book.sheets, book.from1904);
     }catch(e){ if(!e.say) console.error(e); got = { problem: e.say || 'This file could not be read. Open it in Excel and save it again as .xlsx.' }; }
     if(mine !== reading) return;
     if(got.problem){ say('values-msg', got.problem); $('file').value = ''; return; }
-    say('values-msg', ''); found = compare(got.rows); const { fresh, bad, already } = found;
+    say('values-msg', '');
+    if(got.tables.length === 1){ showSheet(file, got.tables[0]); return; }
+    // More than one sheet could be the right one, so the admin picks.
+    const quote = (list) => list.map((t) => '“' + t.name + '”').join(', ');
+    say('sheets-t', 'This file has ' + got.tables.length + ' sheets with values: ' + quote(got.tables) + '. Pick the one to read.');
+    $('sheets-list').replaceChildren(...got.tables.map((t) => { const b = button(t.name, () => {
+      [...$('sheets-list').children].forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      say('sheets-t', 'Reading only ' + quote([t]) + '. Not read: ' + quote(got.tables.filter((x) => x !== t)) + '.'); say('values-msg', ''); $('file-box').hidden = true; found = null;
+      if(t.problem) say('values-msg', t.problem); else showSheet(file, t);
+    }); b.setAttribute('aria-pressed', 'false'); return b; }));
+    $('file-sheets').hidden = false; $('file-sheets').scrollIntoView({ block: 'center' });
+  }
+  function showSheet(file, got){
+    const sheet = got.name; found = compare(got.rows, { people, funds, moves, values, today }); const { fresh, bad, already } = found;
     say('file-line', fresh.length ? count(fresh.length, 'new value') : 'No new values');
     say('file-from', [file.name + (sheet && sheet !== file.name ? ', sheet “' + sheet + '”' : ''), already ? count(already, 'value') + ' already saved' : '', got.note].filter(Boolean).join(' · '));
     $('file-bad').hidden = !bad.length; $('file-bad').replaceChildren(...(bad.length ? [h('li', { textContent: count(bad.length, 'line') + ' can’t be saved:' }), ...bad.map((t) => h('li', { textContent: t }))] : []));
@@ -132,7 +110,8 @@ function start({ sb, today }){
     const rows = found.fresh.filter((x) => x.tick.checked).map((x) => x.row); let done = false; if(!rows.length) return;
     // All of them in one request: either every value is saved or none is.
     const note = await saving($('file-save'), async () => { const { error } = await sb.from('account_values').upsert(rows, { onConflict: 'investor_id,fund_id,value_on' }); if(error) return problem(error); done = true; await load(); draw(); return count(rows.length, 'value') + ' saved. Investors see ' + (rows.length === 1 ? 'it' : 'them') + ' now.'; });
-    if(done) closeFile(); say('values-msg', note); $('values-msg').scrollIntoView({ block: 'center' });
+    const rest = done && !$('file-sheets').hidden ? ' The other sheets were not read. Drop the file again to use one.' : '';
+    if(done) closeFile(); say('values-msg', note + rest); $('values-msg').scrollIntoView({ block: 'center' });
   });
 
   async function saveValue(btn, row, ok){
@@ -166,7 +145,7 @@ function start({ sb, today }){
   }
 
   // ── Money in and out ──
-  const m = $('money'); let agreed = '';                               // the warnings the admin has already seen
+  const m = $('money'), entry = {}; let agreed = '';                               // the warnings the admin has already seen
   m.on.value = today; m.on.max = today;
   function pick(sel, list, empty){ const keep = sel.value; sel.replaceChildren(new Option(list.length ? 'Choose' : empty, ''), ...list.map(([v, t]) => new Option(t, v))); sel.value = list.some(([v]) => v === keep) ? keep : ''; }
   const lockOf = (who) => (terms.find((t) => t.investor_id === who) || {}).lock_months;
@@ -194,7 +173,10 @@ function start({ sb, today }){
     if(warn.length && agreed !== warn.join()){ agreed = warn.join(); $('money-warns').replaceChildren(...warn.map((t) => h('li', { textContent: t }))); $('money-warns').hidden = false; btn.textContent = 'Save anyway'; say('money-msg', 'Please check this first.'); return; }
     let saved = false;
     const note = await saving(btn, async () => {
-      const a = await sb.from('money_moves').insert({ investor_id: who, fund_id: fund, kind: m.kind.value, amount, moved_on: on, unlock_on: out ? null : unlock || null }); if(a.error) return problem(a.error);
+      const a = await saveMove(sb, { investor_id: who, fund_id: fund, kind: m.kind.value, amount, moved_on: on, unlock_on: out ? null : unlock || null }, entry);
+      if(a.unsure) return 'The connection dropped, so we can’t tell yet if this was saved. Press Save again when you are back online. It can’t be entered twice.';
+      if(a.other){ await load(); draw(); return 'Your earlier entry did arrive: ' + usd(+a.other.amount) + (a.other.kind === 'out' ? ' taken out of ' : ' added to ') + nameOf(a.other.investor_id) + '’s account on ' + nice(a.other.moved_on) + '. The entry on screen is not saved. Press Save if you want to add it too.'; }
+      if(a.error) return problem(a.error);
       saved = true; let tail = '';
       if(after !== null){ const b = await sb.from('account_values').upsert([{ investor_id: who, fund_id: fund, value_on: on, value: after, source: 'correction' }], { onConflict: 'investor_id,fund_id,value_on' }); if(b.error) tail = ' But the account value was not saved. Add it under Account values.'; }
       await load(); draw(); return usd(amount) + (out ? ' taken out of ' : ' added to ') + nameOf(who) + '’s account in ' + fundOf(fund) + '.' + tail;

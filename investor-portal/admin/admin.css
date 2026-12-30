@@ -59,3 +59,4 @@ input[type=date]{color-scheme:light}
   .item,.item.four{grid-template-columns:1fr;padding-bottom:14px;border-bottom:1px solid var(--line)}
   .row-actions{flex-wrap:wrap}
 }
+#sheets-list{flex-wrap:wrap}#sheets-list [aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
