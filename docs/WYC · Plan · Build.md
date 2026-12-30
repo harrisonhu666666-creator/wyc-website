@@ -1,9 +1,11 @@
 # WYC · Plan · Build
 
 ## Being built
-- Investor dashboard: look approved, being built into the Investor Portal. Account values fill in by themselves every day (no typing; data source being settled), smooth motion on every click, live ETH/USDT price from Binance. Next: preview for the founder's OK, then live.
+- Nothing right now.
 
 ## To-dos (founder)
+- Add the first investor in the admin page and look at their real page with Claude before sending the link. Why: it is the first real sign-in on the live dashboard. Next: Claude walks you through it.
+- Open the dashboard on your iPhone in Safari. Why: it has only been tested in Chrome at phone size. Next: Claude fixes anything you see.
 - Have a lawyer review the Privacy Policy. Why: it is preliminary. Next: Claude updates the text with their edits.
 - Send each investor's name, email, fund, deposits and dates (never passwords, and never in this repo). Why: their dashboards need it. Next: Claude helps you enter them in the private admin page.
 
@@ -29,3 +31,4 @@
 | wycpartner.com live on HTTPS (domain verified with GitHub; www and http redirect to https) | 2026-12-10 |
 | Privacy Policy page live at /privacy/ (preliminary; Privacy link on home page) | 2026-12-10 |
 | Investor login live on Supabase free (project wyc-portal, East US): invite-only, admin page, each investor sees only their own statements; tested end-to-end | 2026-12-11 |
+| Investor dashboard live: account chart, returns, strategy, live ETH market, Day / Night; weekly values come from a spreadsheet dropped into the admin page; statements and agreements hidden for now | 2026-12-30 |

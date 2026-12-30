@@ -14,9 +14,10 @@ const BUCKET = 'statements';
 const MAX_BYTES = 20 * 1024 * 1024;
 const TYPES = { 'application/pdf': 'PDF', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'Excel', 'text/csv': 'CSV' };
 const page = document.body.dataset.page;
+const DEMO = demoName();   // preview with made-up investors, on this computer only
 const $ = (id) => document.getElementById(id);
 
-function say(el, text){ if(el) el.textContent = text || ''; }
+function say(el, text){ if(!el) return; el.textContent = text || ''; if(text) el.hidden = false; }
 function el(tag, cls, text){ const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; }
 function busy(btn, on, label){ if(!btn) return; if(on){ btn.dataset.label = btn.textContent; btn.textContent = label; } else if(btn.dataset.label){ btn.textContent = btn.dataset.label; } btn.disabled = on; }
 function niceDate(iso){ try{ return new Date(iso).toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }); }catch(e){ return ''; } }
@@ -25,16 +26,25 @@ function offline(err){ return err && (err.name === 'AuthRetryableFetchError' || 
 const CANT_REACH = 'We can’t reach the sign-in service right now. Please try again in a minute.';
 
 // ── Not set up yet: behave exactly like the closed portal ──
-if(!(CFG.url && CFG.key && window.supabase && window.supabase.createClient)){
+if(!DEMO && !(CFG.url && CFG.key && window.supabase && window.supabase.createClient)){
   closedPortal();
   return;
 }
 
 const links = $('links'); if(links) links.hidden = false;
 
-const sb = window.supabase.createClient(CFG.url, CFG.key, {
-  auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, storage: window.sessionStorage }
-});
+let sb = null;
+async function connect(){
+  if(DEMO){ await script('/preview/demo.js'); sb = await window.WYC_DEMO.createClient(DEMO); return; }
+  sb = window.supabase.createClient(CFG.url, CFG.key, {
+    auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, storage: window.sessionStorage }
+  });
+}
+function script(src){ return new Promise((ok, no) => { const s = el('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); }); }
+function demoName(){
+  if(location.hostname !== '127.0.0.1' || (page !== 'account' && page !== 'admin')) return '';
+  try{ const q = QUERY.get('demo'); if(q === 'off') sessionStorage.removeItem('wyc-demo'); else if(q) sessionStorage.setItem('wyc-demo', page === 'admin' ? 'admin' : q); return sessionStorage.getItem('wyc-demo') || ''; }catch(e){ return ''; }
+}
 
 async function me(){
   const { data: { session } } = await sb.auth.getSession();
@@ -46,7 +56,7 @@ function homeFor(who){ return who && who.profile && who.profile.role === 'admin'
 async function signOut(){ try{ await sb.auth.signOut(); }catch(e){} location.replace(P + '?signed=out'); }
 
 const pages = { signin, forgot, 'set-password': setPassword, account, admin };
-if(pages[page]) pages[page]().catch((e) => { console.error(e); say($('msg'), offline(e) ? CANT_REACH : 'Something went wrong. Please reload the page.'); });
+if(pages[page]) connect().then(pages[page]).catch((e) => { console.error(e); say($('msg'), offline(e) ? CANT_REACH : 'Something went wrong. Please reload the page.'); });
 
 // ── Sign in ──
 async function signin(){
@@ -124,22 +134,16 @@ async function setPassword(){
   });
 }
 
-// ── Investor account: their own documents ──
+// ── Investor account: the dashboard (account/dashboard.js) ──
 async function account(){
   const who = await me();
   if(!who){ location.replace(P); return; }
-  $('signout').addEventListener('click', signOut);
-  const name = (who.profile && who.profile.full_name) || who.user.email;
-  say($('sub'), 'Signed in as ' + name);
-  if(who.profile && who.profile.role === 'admin') $('toadmin').hidden = false;
-  if(!who.profile){ say($('msg'), 'Your account is not set up yet. Please email ' + CONTACT + '.'); return; }
-
-  const { data: docs, error } = await sb.from('documents').select('id, title, period, storage_path, created_at')
-    .eq('investor_id', who.user.id).order('created_at', { ascending: false });
-  const list = $('docs');
-  if(error){ say($('msg'), 'Your documents could not be loaded. Please reload the page.'); return; }
-  if(!docs.length){ list.append(el('li', 'empty', 'No documents yet. New statements appear here when they are ready.')); return; }
-  for(const d of docs) list.append(docRow(d));
+  const isAdmin = !!who.profile && who.profile.role === 'admin';
+  await window.WYC_DASHBOARD.start({ sb, who, isAdmin, viewId: isAdmin ? QUERY.get('view') : null, signOut, fileLink, today: today(), contact: CONTACT, demo: DEMO && ((box) => window.WYC_DEMO.bar(DEMO, box)) });
+}
+function today(){
+  if(DEMO) return window.WYC_DEMO.today;
+  const d = new Date(), two = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
 }
 
 function docRow(d, extra){
@@ -158,11 +162,16 @@ function docRow(d, extra){
 
 async function download(d, btn){
   busy(btn, true, 'Preparing…');
-  // A private link that works for 60 seconds, made only if the database rules allow this person this file.
-  const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(d.storage_path, 60, { download: fileName(d.storage_path) });
+  const ok = await fileLink(d);
   busy(btn, false);
-  if(error || !data){ say($('msg'), 'That file could not be opened. Please try again or email ' + CONTACT + '.'); return; }
-  const a = el('a'); a.href = data.signedUrl; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove();
+  if(!ok) say($('msg'), 'That file could not be opened. Please try again or email ' + CONTACT + '.');
+}
+// A private link that works for 60 seconds, made only if the database rules allow this person this file.
+async function fileLink(d){
+  const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(d.storage_path, 60, { download: fileName(d.storage_path) });
+  if(error || !data) return false;
+  const a = el('a'); a.href = data.signedUrl; a.rel = 'noopener'; if(DEMO) a.download = 'preview.txt'; document.body.append(a); a.click(); a.remove();
+  return true;
 }
 
 // ── Admin ──
@@ -173,7 +182,7 @@ async function admin(){
   $('signout').addEventListener('click', signOut);
   say($('sub'), 'Signed in as ' + (who.profile.full_name || who.user.email));
 
-  let investors = [], docs = [];
+  let investors = [], docs = [], tools = null;                     // the money, terms and wording tools live in admin/admin.js
   async function load(){
     const [p, d] = await Promise.all([
       sb.from('profiles').select('id, full_name, email, role, created_at').order('full_name', { ascending: true }),
@@ -182,6 +191,7 @@ async function admin(){
     if(p.error || d.error){ say($('msg'), 'Could not load the lists. Please reload the page.'); return; }
     investors = p.data.filter((x) => x.role === 'investor'); docs = d.data;
     drawInvestors(); drawDocs(); fillPicker();
+    if(tools) tools.people(investors);
   }
 
   function fillPicker(){
@@ -198,6 +208,8 @@ async function admin(){
     for(const i of investors){
       const n = docs.filter((d) => d.investor_id === i.id).length;
       const li = el('li', 'row'), text = el('div', 'row-text'), actions = el('div', 'row-actions');
+      const view = el('a', 'ghost', 'View page'), terms = el('button', 'ghost', 'Terms'); view.href = P + 'account/?view=' + i.id; terms.type = 'button';
+      terms.addEventListener('click', () => tools.terms(i)); actions.append(view, terms);
       text.append(el('span', 'row-title', i.full_name || '(no name)'));
       text.append(el('span', 'row-meta', [i.email, n + (n === 1 ? ' document' : ' documents')].filter(Boolean).join(' · ')));
       const b = el('button', 'ghost', 'New password link'); b.type = 'button';
@@ -270,10 +282,12 @@ async function admin(){
   });
 
   // Upload
-  const up = $('upload');
+  const up = $('upload'), SHOW = window.WYC_SHOW || {}, seenBy = (kind) => !!(kind === 'agreement' ? SHOW.agreements : SHOW.statements);
+  const off = [SHOW.statements ? '' : 'Statements', SHOW.agreements ? '' : 'agreements'].filter(Boolean).join(' and '); $('docs-off').hidden = !off;
+  $('docs-off').textContent = off ? off[0].toUpperCase() + off.slice(1) + ' are hidden from investors for now. You can still upload them, and they appear once this is switched on in config.js.' : '';
   up.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const investor_id = up.investor.value, title = up.title.value.trim(), period = up.period.value.trim(), file = up.file.files[0];
+    const investor_id = up.investor.value, title = up.title.value.trim(), kind = up.kind.value, period = up.period.value.trim(), file = up.file.files[0];
     if(!investor_id){ say($('up-msg'), 'Choose an investor.'); return; }
     if(!title){ say($('up-msg'), 'Enter a title, such as “Monthly statement”.'); return; }
     if(!file){ say($('up-msg'), 'Choose a file.'); return; }
@@ -287,15 +301,17 @@ async function admin(){
     const btn = up.querySelector('.go'); busy(btn, true, 'Uploading…'); say($('up-msg'), '');
     const s = await sb.storage.from(BUCKET).upload(path, file, { contentType: type, upsert: false });
     if(s.error){ busy(btn, false); say($('up-msg'), 'Upload failed: ' + s.error.message); return; }
-    const r = await sb.from('documents').insert({ investor_id, title, period, storage_path: path });
+    const r = await sb.from('documents').insert({ investor_id, kind, title, period, storage_path: path });
     busy(btn, false);
     if(r.error){ await sb.storage.from(BUCKET).remove([path]); say($('up-msg'), 'Not saved: ' + r.error.message); return; }
     const who2 = investors.find((i) => i.id === investor_id);
-    up.reset(); up.investor.value = investor_id;
-    say($('up-msg'), '“' + title + '” is now in ' + (who2 ? who2.full_name : 'the investor') + '’s account.');
+    up.reset(); up.investor.value = investor_id; up.kind.value = kind;
+    say($('up-msg'), '“' + title + (seenBy(kind) ? '” is now in ' + (who2 ? who2.full_name : 'the investor') + '’s account.' : '” is saved for ' + (who2 ? who2.full_name : 'the investor') + ', but hidden from investors for now.'));
     await load();
   });
 
+  tools = window.WYC_ADMIN.start({ sb, today: today() });
+  if(DEMO) window.WYC_DEMO.bar(DEMO, $('foot'));
   await load();
 }
 
@@ -309,11 +325,11 @@ function closedPortal(){
       const u = form.username.value.trim(), p = form.password.value;
       if(!u || !p){ say(msg, 'Enter your email and password.'); return; }
       form.password.value = '';
-      say(msg, 'Online access is not open yet. Please contact us for your statements.');
+      say(msg, 'Online access is not open yet. Please contact us about your account.');
     });
     return;
   }
   document.querySelectorAll('form').forEach((f) => { f.hidden = true; });
-  say(msg, 'Online access is not open yet. Please contact us for your statements.');
+  say(msg, 'Online access is not open yet. Please contact us about your account.');
 }
 })();

@@ -1,0 +1,62 @@
+/* Admin tools: same calm look as the other portal pages, only wider. */
+.panel.tools{max-width:860px}
+.page:has(.tools){justify-content:flex-start}
+.tool{width:100%;text-align:left}
+.tool>h2:first-child{margin-top:32px}
+.tool .note.top{margin:32px 0 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
+.tabs button{font:inherit;font-size:14px;font-weight:500;color:var(--ink-2);background:transparent;border:1px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;transition:background .3s ease,color .3s ease,border-color .3s ease}
+.tabs button:hover{border-color:var(--accent);color:var(--ink)}
+.tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:22px 28px;align-items:end}
+.field.short{max-width:220px}
+.field input,.field select{width:100%;min-width:0}
+.field textarea{font:inherit;font-size:16px;line-height:1.45;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0 9px;outline:none;resize:vertical;field-sizing:content}
+.field textarea:focus{border-bottom-color:var(--line-on)}
+input[type=date]{color-scheme:light}
+:root[data-theme="dark"] input[type=date]{color-scheme:dark}
+.tool .go{align-self:flex-start;padding:13px 28px}
+.tool .msg{text-align:left}
+
+.lead{margin:0 0 6px;font-size:24px;font-weight:500}
+:root{--warn:#A3123F}
+:root[data-theme="dark"]{--warn:#FF9DB5}
+.warns{list-style:none;margin:0;padding:14px 16px;border:1px solid var(--warn);border-radius:12px;font-size:14px;line-height:1.5;color:var(--warn)}
+
+/* The spreadsheet box */
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:34px 20px;margin-bottom:14px;border:1.5px dashed var(--line-on);border-radius:18px;text-align:center;cursor:pointer;transition:background .25s ease}
+.drop b{font-size:18px;font-weight:500}.drop span{font-size:14px;color:var(--ink-2)}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop:hover,.drop.over{background:var(--chip)}.drop:focus-within{outline:2px solid var(--line-on);outline-offset:3px}
+.pickrow{display:grid;grid-template-columns:20px minmax(0,1fr);gap:14px;align-items:start;cursor:pointer;padding:4px 0}
+.pickrow input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--accent)}.pickrow>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.row-warn{font-size:14px;line-height:1.45;color:var(--warn)}
+.newval{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-variant-numeric:tabular-nums;font-size:14px;color:var(--ink-2)}.newval b{font-size:16px;font-weight:500;color:var(--ink)}
+#file-bad{margin-bottom:14px}
+#tool-values .bar{align-items:center}#tool-values .bar .go{margin:0}
+@media (max-width:640px){.newval{flex-direction:row;align-items:baseline;gap:10px;margin-left:34px}}
+
+/* Corrections and wording */
+.row.edit{display:block}
+.row.edit .pair{margin-bottom:16px}
+.fundbox{padding:18px 0 22px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:18px}
+.fundbox .title{font-size:16px}
+.list{display:flex;flex-direction:column;gap:14px}
+.list>b{font-size:14px;font-weight:500;color:var(--ink-2)}
+.item{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:8px 20px;align-items:start}
+.item.four{grid-template-columns:1fr 1fr 1fr 1fr auto}
+.item .ghost{align-self:center;justify-self:start}
+.item .hidden-note{grid-column:1/-1}
+.hidden-note{font-size:13px;color:var(--warn)}
+.bar.left{justify-content:flex-start;margin-top:18px}
+.demo-bar{margin:14px 0 0;font-size:13px}
+.demo-bar select{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 10px;max-width:100%}
+.demo-bar option{color:#0E0A1A}
+.foot{text-align:center}
+@media (max-width:640px){
+  .pair{grid-template-columns:1fr}
+  .item,.item.four{grid-template-columns:1fr;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .row-actions{flex-wrap:wrap}
+}
+#sheets-list{flex-wrap:wrap}#sheets-list [aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
