@@ -27,8 +27,8 @@ const long = (day) => { const p = parts(day); return p.d + ' ' + MON[p.m] + ' ' 
 const count = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
 const and = (list) => list.length < 3 ? list.join(' and ') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
 // Wording that still has [brackets] is unfinished, so investors never see it.
-const open = (s) => /\[[^\]]*\]/.test(s || '');
-const done = (s) => (s || '').split(/(?<=[.!?])\s+/).filter((x) => x && !open(x)).join(' ');
+const open = (s) => /[[\]]/.test(s || '');
+const done = (s) => (s || '').replace(/\[[^\]]*(\]|$)/g, '[]').split(/(?<=[.!?])\s+/).filter((x) => x && !open(x)).join(' ');
 const ready = (o) => o && Object.values(o).every((v) => typeof v !== 'string' || !open(v)) && Object.values(o).some((v) => typeof v === 'string' && v.trim());
 
 // ── Day / Night ──
@@ -139,10 +139,10 @@ async function start(ctx){
   if(viewId){ const a = h('a', null, 'Back to admin'); a.href = '/investor-portal/admin/'; $('viewing').append('This is what ' + (d.profile.full_name || 'this investor') + ' sees. ', a); show('viewing', true); }
 
   const acc = C.account({ moves: d.moves, values: d.values, today: ctx.today });
-  const V = { ...ctx, ...d, acc, now: C.toDay(ctx.today), fundName: (x) => (d.funds.find((f) => f.id === x) || { name: x }).name, email: d.profile.email || (viewId ? '' : who.user.email) };
+  const V = { ...ctx, ...d, acc, now: C.toDay(ctx.today), fundName: (x) => { const f = d.funds.find((y) => y.id === x); return f && !open(f.name) ? f.name : 'Your fund'; }, email: d.profile.email || (viewId ? '' : who.user.email) };
   // Every balance and return is counted before WYC takes its share of profit, and the page says so beside each one.
   const cut = V.terms.investor_share == null ? null : 100 - V.terms.investor_share; V.before = cut === 0 ? '' : 'efore WYC’s ' + (cut === null ? '' : plain(cut) + '% ') + 'share of profit';
-  V.name = d.profile.full_name || V.email; V.latest = d.docs.find((x) => x.kind === 'statement');
+  V.name = d.profile.full_name || V.email; V.latest = d.docs.filter((x) => x.kind === 'statement').sort((a, b) => periodOf(b) - periodOf(a))[0];
 
   // ETH prices usually arrive with the account. If they are slow, the page opens and they join when ready.
   let eth = null;
@@ -188,6 +188,8 @@ function heads(V, eth, onlyPerformance){
   if(V.name){ say('me', V.name); show('me', true); }
   if(V.latest){ $('latest').firstElementChild.textContent = statementName(V.latest); show('latest', true); }
 }
+// The month a statement is for, so an old one uploaded late is not called the latest. Without a month, the day it was added decides.
+const periodOf = (doc) => { const [, m, y] = (doc.period || '').match(/^\s*([A-Z][a-z]+)\s+(\d{4})\s*$/) || []; return MON.includes(m) ? +y * 12 + MON.indexOf(m) : C.monthOf(C.toDay(doc.created_at)) - 1; };
 const statementName = (doc) => { const m = (doc.period || '').trim().split(/\s+/)[0]; return MON.includes(m) ? m + ' statement' : 'Latest statement'; };
 
 // ── Overview ──
@@ -239,7 +241,7 @@ function overview(V, eth){
     list.push(['By ' + short(by), MON[m % 12] + ' statement arrives here']);
   }
   acc.unlocks.slice(0, 4).forEach((u) => list.push([short(u.day), 'Your ' + usd(u.amount) + ' in ' + V.fundName(u.fund_id) + ' is no longer locked']));
-  if(acc.free > 0) list.push(['Any day', 'Ask to take money out.' + (noticeText(terms) ? ' It is paid ' + noticeText(terms) + ' after you ask.' : '')]);
+  if(acc.free > 0) list.push(['Any day', 'Ask to take money out.' + (terms.notice_count > 0 ? ' It is paid ' + (terms.paid_days ? 'within ' + count(terms.paid_days, 'business day') + ' after ' + noticeText(terms) + '’ notice.' : noticeText(terms) + ' after you ask.') : terms.paid_days ? ' It is paid within ' + count(terms.paid_days, 'business day') + '.' : '')]);
   show('next-card', list.length > 0);
   $('next').replaceChildren(...list.map(([a, b]) => h('div', 'next', h('b', null, a), h('span', null, b))));
 }

@@ -17,7 +17,7 @@ const page = document.body.dataset.page;
 const DEMO = demoName();   // preview with made-up investors, on this computer only
 const $ = (id) => document.getElementById(id);
 
-function say(el, text){ if(el) el.textContent = text || ''; }
+function say(el, text){ if(!el) return; el.textContent = text || ''; if(text) el.hidden = false; }
 function el(tag, cls, text){ const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; }
 function busy(btn, on, label){ if(!btn) return; if(on){ btn.dataset.label = btn.textContent; btn.textContent = label; } else if(btn.dataset.label){ btn.textContent = btn.dataset.label; } btn.disabled = on; }
 function niceDate(iso){ try{ return new Date(iso).toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }); }catch(e){ return ''; } }

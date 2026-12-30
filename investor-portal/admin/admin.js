@@ -7,6 +7,8 @@ const C = window.WYC_CALC, $ = (id) => document.getElementById(id);
 const usd = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: Math.round(n * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const pct = (r) => (r < 0 ? '−' : '+') + (Math.abs(r) * 100).toFixed(1) + '%';
 const nice = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const texts = (x) => typeof x === 'string' ? [x] : Object.values(x || {}).flatMap(texts);
+const PART = 'Saved. Wording with [brackets] stays hidden from investors.';
 const NO_NUMBER = 'Enter a number, such as 25000 or 29,595.35.';
 
 function h(tag, props, ...kids){ const e = document.createElement(tag); for(const k in props || {}) k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids.flat().filter((x) => x != null)); return e; }
@@ -182,6 +184,8 @@ function start({ sb, today }){
     if(stop){ say('money-msg', stop); return; }
     const mv = of(moves, who, fund), vs = of(values, who, fund), warn = [], had = C.account({ today: on, moves: mv, values: vs }), held = had.value;
     if(out && !mv.some((x) => x.kind === 'in' && x.moved_on <= on)){ say('money-msg', 'No money was in this fund on that date.'); return; }
+    if(!out && lockOf(who) == null && !unlock) warn.push('No lock-up is set for this investor, so they will see this money as available to take out now. Add their terms first, or pick an unlock date.');
+    if(!out && held > 0 && amount > held * 3) warn.push('This is ' + Math.round(amount / held) + ' times what the account holds now, ' + usd(held) + '. Check the number of digits.');
     if(out && amount > held + 0.004) warn.push('This is more than the last known value, ' + usd(held) + '.');
     if(out && amount <= held && amount > had.free + 0.004) warn.push('Only ' + usd(had.free) + ' was unlocked on that date.');
     if(mv.some((x) => x.moved_on === on && x.kind === m.kind.value && +x.amount === amount)) warn.push('The same amount is already entered for that day.');
@@ -223,8 +227,13 @@ function start({ sb, today }){
     li.append(h('div', { className: 'row-actions' },
       button('Edit', () => {
         const form = h('form', { noValidate: true }, h('div', { className: 'pair' }, fields())), save = h('button', { type: 'submit', className: 'ghost', textContent: 'Save' }), note = h('p', { className: 'msg', role: 'status' });
-        form.append(h('div', { className: 'row-actions' }, save, button('Cancel', drawFix, true)), note); li.className = 'row edit'; li.replaceChildren(form); form.querySelector('input').focus();
-        form.addEventListener('submit', (e) => { e.preventDefault(); const row = read(form); if(typeof row === 'string'){ note.textContent = row; return; } finish(save, () => sb.from(table).update(row).eq('id', x.id), 'Corrected.'); });
+        const warns = h('ul', { className: 'warns', hidden: true }); let seen = ''; form.append(warns, h('div', { className: 'row-actions' }, save, button('Cancel', drawFix, true)), note); li.className = 'row edit'; li.replaceChildren(form); form.querySelector('input').focus();
+        // A new deposit date moves its unlock date too.
+        if(form.unlock && lockOf(x.investor_id) > 0) form.on.addEventListener('change', () => { if(form.on.value) form.unlock.value = C.addMonths(form.on.value, lockOf(x.investor_id)); });
+        form.addEventListener('input', () => { seen = ''; warns.hidden = true; save.textContent = 'Save'; note.textContent = ''; });
+        form.addEventListener('submit', (e) => { e.preventDefault(); const got = read(form); if(typeof got === 'string'){ note.textContent = got; return; } const { warn, ...row } = got;
+          if(warn.length && seen !== warn.join()){ seen = warn.join(); warns.replaceChildren(...warn.map((t) => h('li', { textContent: t }))); warns.hidden = false; save.textContent = 'Save anyway'; return; }
+          finish(save, () => sb.from(table).update(row).eq('id', x.id), 'Corrected.'); });
       }),
       button('Delete', (e) => { const no = guard && guard(); if(no){ say('fix-msg', no); $('fix-msg').scrollIntoView({ block: 'center' }); return; } if(confirm('Delete “' + title + '”, ' + meta + '? This cannot be undone.')) finish(e.currentTarget, () => sb.from(table).delete().eq('id', x.id), 'Deleted.'); }, true)));
     return li;
@@ -238,10 +247,10 @@ function start({ sb, today }){
     const day = (label, name, v, max) => field(label, name, v, { type: 'date', ...(max ? { max } : {}) }), money = (label, name, v) => field(label, name, v, { inputMode: 'decimal' });
     $('fix-moves').replaceChildren(...(mine.length ? mine.map((x) => line('money_moves', x, usd(+x.amount) + (x.kind === 'in' ? ' added' : ' taken out'), [nice(x.moved_on), fundOf(x.fund_id), x.unlock_on ? 'unlocks ' + nice(x.unlock_on) : ''].filter(Boolean).join(' · '),
       () => [money('Amount', 'amount', x.amount), day('Date', 'on', x.moved_on, today), x.kind === 'in' ? day('Unlocks on', 'unlock', x.unlock_on) : null].filter(Boolean),
-      (f) => { const amount = C.readMoney(f.amount.value), on = f.on.value, unlock = f.unlock ? f.unlock.value || null : null; return !amount ? NO_NUMBER : !on ? 'Pick a date.' : on > today ? 'That date is in the future.' : unlock && unlock < on ? 'The unlock date is before the deposit.' : startsOk(x, on) || { amount, moved_on: on, unlock_on: unlock }; }, () => startsOk(x))) : none('No money in or out yet.')));
+      (f) => { const amount = C.readMoney(f.amount.value), on = f.on.value, unlock = f.unlock ? f.unlock.value || null : null; return !amount ? NO_NUMBER : !on ? 'Pick a date.' : on > today ? 'That date is in the future.' : unlock && unlock < on ? 'The unlock date is before the deposit.' : startsOk(x, on) || { amount, moved_on: on, unlock_on: unlock, warn: [Math.abs(amount / x.amount - 1) > 0.1 ? 'This changes ' + usd(+x.amount) + ' to ' + usd(amount) + '. Check the number of digits.' : '', f.unlock && on !== x.moved_on && unlock === x.unlock_on ? 'The date changed but the unlock date did not.' : '', f.unlock && !unlock && x.unlock_on ? 'Without an unlock date this money shows as available to take out now.' : '', of(values, x.investor_id, x.fund_id).some((v) => v.value_on >= (on < x.moved_on ? on : x.moved_on)) ? 'Values are already saved for that day or later. They must already count this money correctly.' : ''].filter(Boolean) }; }, () => startsOk(x))) : none('No money in or out yet.')));
     $('fix-values').replaceChildren(...(vals.length ? vals.slice(0, shown).map((x) => line('account_values', x, usd(+x.value), nice(x.value_on) + ' · ' + fundOf(x.fund_id) + (x.source === 'correction' ? ' · entered by you' : ' · from your file'),
       () => [money('Value', 'value', x.value), day('Date', 'on', x.value_on, today)],
-      (f) => { const value = C.readMoney(f.value.value), on = f.on.value; if(value === null) return NO_NUMBER; if(!on) return 'Pick a date.'; const c = C.checkValue({ value, on, today, moves: of(moves, x.investor_id, x.fund_id), values: [] }); return c.problem || { value, value_on: on, source: 'correction' }; })) : none('No values yet.')));
+      (f) => { const value = C.readMoney(f.value.value), on = f.on.value; if(value === null) return NO_NUMBER; if(!on) return 'Pick a date.'; const c = C.checkValue({ value, on, today, moves: of(moves, x.investor_id, x.fund_id), values: of(values, x.investor_id, x.fund_id).filter((v) => v.id !== x.id) }); return c.problem || { value, value_on: on, source: 'correction', warn: [c.warn.includes('jump') ? 'That is ' + pct(c.change) + ' from ' + usd(c.expect) + '. Check the number of digits.' : '', c.warn.includes('empty') ? 'This account was at $0 before.' : ''].filter(Boolean) }; })) : none('No values yet.')));
     $('fix-more').hidden = vals.length <= shown;
   }
 
@@ -264,7 +273,7 @@ function start({ sb, today }){
       const row = { name, ...Object.fromEntries(F.map(([k]) => [k, form[k].value.trim()])) }; let r;
       if(f.id) r = await sb.from('funds').update(row).eq('id', f.id);
       else { const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); if(!id) return 'Use letters or numbers in the name.'; if(funds.some((x) => x.id === id)) return 'There is already a fund with that name.'; r = await sb.from('funds').insert({ id, sort: funds.length, ...row }); if(!r.error) f.id = id; }
-      if(r.error) return problem(r.error); await load(); pickers(); drawValues(); drawFix(); return 'Saved. Investors see it now.';
+      if(r.error) return problem(r.error); await load(); pickers(); drawValues(); drawFix(); return Object.values(row).some((v) => /[[\]]/.test(v)) ? PART : 'Saved. Investors see it now.';
     });
     return form;
   }
@@ -277,7 +286,7 @@ function start({ sb, today }){
     box.read = () => [...hold.children].map((it) => Object.fromEntries(keys.map(([k]) => [k, it.querySelector('[name="' + k + '"]').value.trim()]))).filter((x) => Object.values(x).some(Boolean));
     return box;
   }
-  async function putContent(key, value){ const { error } = await sb.from('portal_content').upsert([{ key, value }], { onConflict: 'key' }); if(error) return problem(error); content[key] = value; return 'Saved. Investors see it now.'; }
+  async function putContent(key, value){ const { error } = await sb.from('portal_content').upsert([{ key, value }], { onConflict: 'key' }); if(error) return problem(error); content[key] = value; return key === 'note' && (!value.title || /[[\]]/.test(value.title)) ? 'Saved, but the note is hidden from investors until it has a finished title.' : texts(value).some((v) => /[[\]]/.test(v)) ? PART : 'Saved. Investors see it now.'; }
   function drawWords(){
     $('word-funds').replaceChildren(...funds.map((f) => fundForm({ ...f })));
     const fresh = (id) => { const old = $(id), f = old.cloneNode(false); old.replaceWith(f); return f; };

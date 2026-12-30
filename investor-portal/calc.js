@@ -9,7 +9,10 @@
      - Gain = value − money in + money out. A deposit is never a gain.
      - Nothing is invented: between two recorded values the only thing added is money that really moved.
      - Return is time-weighted: worked out between each pair of recorded values, then multiplied together.
-       Money that moves between two values counts for the days it was there (Modified Dietz). */
+       Money that moves between two values counts for the days it was there (Modified Dietz): money added from
+       the start of its day, money taken out until the end of its day.
+     - If most of the money was there for only a small part of the time, that would turn a small gain into a huge
+       percentage. The return is then worked out on the most money there was, and is never below −100%. */
 (function(root, make){
   const api = make();
   if(typeof module === 'object' && module.exports) module.exports = api; else root.WYC_CALC = api;
@@ -34,18 +37,20 @@ function addMonths(iso, n){
 function fundAt(f, day){
   let base = 0, from = -Infinity;
   for(const v of f.values){ if(v.day > day) break; base = v.value; from = v.day; }
-  return Math.max(0, cents(base + sum(f.moves.filter((m) => m.day > from && m.day <= day), (m) => m.net)));
+  for(const m of f.moves) if(m.day > from && m.day <= day) base = Math.max(0, base + m.net);   // one move at a time: an emptied fund starts again from 0
+  return cents(base);
 }
 
-// Return over one stretch. flows: [{day, net}] with from < day <= to.
+// Return over one stretch, from the end of day `from` to the end of day `to`. flows: [{day, net}], in date order, with from < day <= to.
 function stretch(v0, v1, from, to, flows){
   const net = sum(flows, (m) => m.net), gain = cents(v1 - v0 - net);
-  if(v0 <= 0 && flows.length) from = Math.min(...flows.map((m) => m.day));   // money only starts working when it arrives
-  if(v1 <= 0 && flows.length) to = Math.max(...flows.map((m) => m.day));     // and stops when the last of it leaves
-  const len = to - from;
-  let base = v0 + sum(flows, (m) => m.net * (len > 0 ? (to - m.day) / len : (v0 <= 0 ? 1 : 0)));
-  if(base <= 0) base = Math.max(v0, sum(flows, (m) => Math.max(0, m.net)));
-  return { from, to, gain, net: cents(net), r: base > 0 ? gain / base : 0 };
+  if(v0 <= 0 && flows.length) from = Math.min(...flows.map((m) => m.day)) - 1;   // money only starts working when it arrives
+  if(v1 <= 0 && flows.length) to = Math.max(...flows.map((m) => m.day));         // and stops when the last of it leaves
+  let run = v0, most = v0;
+  for(const m of flows){ run += m.net; most = Math.max(most, run); }
+  let base = v0 + sum(flows, (m) => m.net * (to - m.day + (m.net > 0 ? 1 : 0)) / (to - from));
+  if(base < most / 2 || gain < -base) base = most;
+  return { gain, net: cents(net), r: base > 0 ? gain / base : 0 };
 }
 const chain = (list) => list.reduce((p, x) => p * (1 + x.r), 1) - 1;
 
@@ -64,10 +69,12 @@ function account(input){
   const recorded = [...new Set(funds.flatMap((f) => f.values.map((v) => v.day)))].sort((a, b) => a - b);
   const lastRec = recorded.length ? recorded[recorded.length - 1] : null;
   const at = (day) => cents(sum(funds, (f) => fundAt(f, day)));
+  // Everything was taken out and new money came later: the account was worth 0 in between, and that is known too.
+  const emptied = moves.filter((m, i) => m.net < 0 && i + 1 < moves.length && moves[i + 1].net > 0 && moves[i + 1].day > m.day && at(m.day) === 0 && !recorded.some((d) => d >= m.day && d < moves[i + 1].day)).map((m) => m.day);
 
   // Points on the chart: the first deposit, every recorded value, and money that moved after the last value.
-  const days = [...new Set([first, ...recorded, ...moves.filter((m) => lastRec === null || m.day > lastRec).map((m) => m.day)])].sort((a, b) => a - b);
-  const series = days.map((day) => ({ day, value: at(day), recorded: recorded.includes(day) }));
+  const days = [...new Set([first, ...recorded, ...emptied, ...moves.filter((m) => lastRec === null || m.day > lastRec).map((m) => m.day)])].sort((a, b) => a - b);
+  const series = days.map((day) => ({ day, value: at(day), recorded: recorded.includes(day) || emptied.includes(day) }));
 
   const stretches = [];
   series.forEach((p, i) => {
@@ -83,20 +90,20 @@ function account(input){
     const list = stretches.filter((s) => monthOf(s.at) === m), end = Math.min(monthEnd(m), lastDay);
     const start = months.length ? months[months.length - 1].end : 0, close = at(end);
     const inMonth = moves.filter((x) => monthOf(x.day) === m), net = cents(sum(inMonth, (x) => x.net));
-    const has = list.some((s) => s.recorded), to = has ? Math.max(...list.filter((s) => s.recorded).map((s) => s.at)) : mark;
+    const known = list.filter((s) => s.recorded || s.gain), has = known.length > 0, to = has ? Math.max(...known.map((s) => s.at)) : mark;   // taking out more than the last value also shows a gain
     months.push({ m, start, in: cents(sum(inMonth.filter((x) => x.net > 0), (x) => x.net)), out: cents(-sum(inMonth.filter((x) => x.net < 0), (x) => x.net)), net,
       gain: cents(close - start - net), end: close, r: has ? chain(list) : null, from: mark, to, open: m === monthOf(today) });
     mark = to;
   }
 
-  // This week: against the value about 7 days before the last one.
+  // This week: against the value about 7 days before the last one. If the last one is old, it is no longer "this week".
   let week = null;
   if(lastRec !== null){
     const back = series.filter((p) => p.day <= lastRec - 5 && (p.recorded || p.day === first));
     let from = back.length ? back.reduce((b, p) => Math.abs(p.day - (lastRec - 7)) <= Math.abs(b.day - (lastRec - 7)) ? p : b).day : first;
     const list = stretches.filter((s) => s.at > from && s.at <= lastRec), gap = lastRec - from;
     if(!list.length || !back.length) list.unshift(...stretches.filter((s) => s.at === from));
-    week = { from, to: lastRec, gain: cents(sum(list, (s) => s.gain)), r: chain(list), kind: !back.length ? 'first' : gap <= 9 ? 'week' : 'longer' };
+    week = { from, to: lastRec, gain: cents(sum(list, (s) => s.gain)), r: chain(list), kind: !back.length ? 'first' : gap <= 9 && today - lastRec <= 9 ? 'week' : 'longer' };
   }
 
   const put = cents(sum(moves.filter((m) => m.net > 0), (m) => m.net)), out = cents(-sum(moves.filter((m) => m.net < 0), (m) => m.net));

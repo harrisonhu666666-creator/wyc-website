@@ -59,13 +59,48 @@ test('money dated in the future is not counted', () => {
 test('mid-month deposit is not profit', () => {
   // 10,000 grows 2% to 10,200; 5,000 arrives; the lot grows 1%.
   const a = acc('2026-12-30', [mv('2026-11-02', 10000), mv('2026-11-16', 5000)], [val('2026-11-16', 15200), val('2026-11-30', 15352)]);
-  assert.equal(a.gain, 352); near(a.twr, 1.02 * 1.01 - 1);
+  assert.equal(a.gain, 352); near(a.twr, (1 + 200 / (10000 + 5000 / 14)) * 1.01 - 1);   // the 5,000 was there for the last of 14 days
   assert.equal(a.months[0].in, 15000); assert.equal(a.months[0].gain, 352);
 });
 
 test('deposit between two values counts only for the days it was there', () => {
   const a = acc('2026-12-30', [mv('2026-12-01', 10000), mv('2026-12-11', 7000)], [val('2026-12-07', 10000), val('2026-12-14', 17130)]);
-  near(a.twr, 130 / (10000 + 7000 * 3 / 7)); assert.equal(a.gain, 130);
+  near(a.twr, 130 / (10000 + 7000 * 4 / 7)); assert.equal(a.gain, 130);
+});
+
+test('big moves never give an absurd return', () => {
+  const r = (moves, values) => acc('2026-12-30', moves, values).stretches.at(-1).r, out = (d, n) => mv(d, n, 'a', null, 'out');
+  for(const from of ['2026-12-14', '2026-12-08']){                          // 50,000 arrives beside 1,000 on the day of the next value
+    near(r([mv('2026-12-01', 1000), mv('2026-12-15', 50000)], [val(from, 1000), val('2026-12-15', 49500)]), -1500 / 51000);
+    near(r([mv('2026-12-01', 1000), mv('2026-12-15', 50000)], [val(from, 1000), val('2026-12-15', 51400)]), 400 / 51000);
+  }
+  near(r([mv('2026-12-01', 25000), mv('2026-12-15', 25000)], [val('2026-12-14', 25000), val('2026-12-15', 51000)]), 0.02);
+  near(r([mv('2026-12-01', 10000), out('2026-12-15', 9000)], [val('2026-12-14', 10000), val('2026-12-21', 1300)]), 0.03);
+  near(r([mv('2026-12-01', 10000), out('2026-12-08', 10500)], [val('2026-12-07', 10000), val('2026-12-17', 100)]), 0.06);
+  near(r([mv('2026-12-01', 10000), mv('2026-12-14', 10000)], [val('2026-12-07', 10000), val('2026-12-14', 0)]), -1);   // all of it lost
+});
+
+test('any mix of moves: a return is never below −100%, and gains add up', () => {
+  let n = 7; const rnd = () => (n = n * 16807 % 2147483647) / 2147483647, day = (i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
+  for(let k = 0; k < 3000; k++){
+    const moves = [mv(day(0), 100 + Math.round(rnd() * 5e4))], values = [];
+    for(let i = 1; i < 60; i++){ if(rnd() < 0.08) moves.push(mv(day(i), 1 + Math.round(rnd() * 9e4), rnd() < 0.3 ? 'b' : 'a', null, rnd() < 0.5 ? 'in' : 'out')); if(rnd() < 0.2) values.push(val(day(i), Math.round(rnd() * 8e4))); }
+    const a = acc(day(60), moves, values);
+    assert.ok(a.stretches.every((s) => Number.isFinite(s.r) && s.r >= -1) && a.twr >= -1 && a.worst >= -1 && a.value >= 0, JSON.stringify({ moves, values }));
+    near(a.stretches.reduce((t, s) => t + s.gain, 0), a.gain, 0.02); near(a.months.reduce((t, m) => t + m.gain, 0), a.gain, 0.02);
+  }
+});
+
+test('everything taken out, then new money: it starts again from zero', () => {
+  const moves = [mv('2026-09-01', 10000), mv('2026-11-04', 12000, 'a', null, 'out'), mv('2026-12-29', 2000)];
+  const a = acc('2026-12-30', moves, [val('2026-10-31', 10400)]); assert.equal(a.value, 2000); assert.equal(a.free, 2000); assert.equal(a.gain, 2000);
+  const b = acc('2026-12-30', moves, [val('2026-10-31', 10400), val('2026-12-30', 2020)]); near(b.months.at(-1).r, 0.01); assert.equal(b.months.at(-1).gain, 20); near(b.months.at(-2).r, 1600 / 10400);
+  assert.equal(C.checkValue({ value: 2020, on: '2026-12-30', today: '2026-12-30', moves, values: [val('2026-10-31', 10400)] }).expect, 2000);
+});
+
+test('an old last value is not called this week', () => {
+  const v = [val('2026-11-21', 10000), val('2026-11-28', 10500)];
+  assert.equal(acc('2026-11-30', [mv('2026-11-01', 10000)], v).week.kind, 'week'); assert.equal(acc('2026-12-30', [mv('2026-11-01', 10000)], v).week.kind, 'longer');
 });
 
 test('deposit after the last value: worth more, gained nothing', () => {
