@@ -70,6 +70,22 @@ test('Excel dates mixed with typed dates: a warning on every row, nothing ticked
   }
   assert.equal(pick([['Investor', 'Date', 'Value'], ['A', 46363, 1], ['Total', '', 5], ['Note', 'all funds', 5]]).note, '');                // words are not dates
 });
+test('money moved but the new value does not count it: unticked, with the reason', () => {
+  const moves = [...have.moves, { investor_id: 'p1', fund_id: 'oak', kind: 'in', amount: 500, moved_on: '2026-12-28' }], values = [{ investor_id: 'p1', fund_id: 'oak', value_on: '2026-12-21', value: 10000, source: 'file' }];
+  const [bad] = compare([line(2, 'Ann Alder', '2026-12-28', 10020)], { ...have, moves, values }).fresh;
+  assert.deepEqual(bad.warn, ['$500 was added on 28 Dec 2026, so this should be near $10,500. $10,020 looks as if that money is not counted, and the investor would see a $480 loss.']);
+  assert.deepEqual(compare([line(2, 'Ann Alder', '2026-12-28', 10520)], { ...have, moves, values }).fresh[0].warn, []);
+  // everything taken out, but the file still has the old value: one clear reason
+  const gone = [...have.moves, { investor_id: 'p1', fund_id: 'oak', kind: 'out', amount: 10000, moved_on: '2026-12-22' }], [left] = compare([line(2, 'Ann Alder', '2026-12-28', 10050)], { ...have, moves: gone, values }).fresh;
+  assert.equal(left.warn.length, 1); assert.match(left.warn[0], /\$10,000 was taken out on 22 Dec 2026, so this should be near \$0\..*\$10,050 gain/);
+});
+test('dates that can be read both ways: unticked, with the date in words', async () => {
+  const got = await one('Investor,Date,Value\nAnn Alder,12/07/2026,10100\nBen Birch,12/12/2026,10050\n'); assert.match(got.note, /could be day first/); assert.equal(got.rows[0].other, '2026-07-12'); assert.equal(got.rows[1].other, undefined);
+  const { fresh } = compare(got.rows, have); assert.match(fresh[0].warn[0], /“12\/07\/2026” was read as 7 Dec 2026, but it could mean 12 Jul 2026/); assert.deepEqual(fresh[1].warn, []);   // 12 December is the same both ways
+  const { bad } = compare((await one('Investor,Date,Value\nAnn Alder,07/12/2026,10100\n')).rows, have); assert.match(bad[0], /No money|no money/); assert.match(bad[0], /read as 12 Jul 2026, but it could mean 7 Dec 2026/);
+  for(const clear of ['12/28/2026', '28/12/2026']) assert.ok((await one('Investor,Date,Value\nA,07/12/2026,1\nB,' + clear + ',1\n')).rows.every((r) => !r.other));                 // another date settles it
+  assert.ok((await one('Investor,Date,Value\nA,2026-12-07,1\nB,7 Dec 2026,1\n')).rows.every((r) => !r.other));
+});
 test('a deposit is saved once, even when the connection drops after it arrived', async () => {
   const row = { investor_id: 'p1', fund_id: 'oak', kind: 'in', amount: 5000, moved_on: '2026-12-20', unlock_on: '2027-02-20' };
   const make = () => { const db = [], net = { write: 'ok', read: true }; return { db, net, from: () => ({

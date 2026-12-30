@@ -260,7 +260,7 @@ function weekBars(V, eth){
 
 // ── The chart ──
 const chart = (() => {
-  const H = 400, TAG = 44, plot = $('plot'), hit = $('hit'), views = {}, btns = [...document.querySelectorAll('#views button')];
+  const H = 400, TAG = 44, NEAR = 48, FAR = 130, plot = $('plot'), hit = $('hit'), views = {}, btns = [...document.querySelectorAll('#views button')];
   let acc, base, view = 'account', W = 0, capW = 150, at = 0, marks = [], pts = [], pieces = [], band = [], x = () => 0;
   const y = (v, a) => (a.hi - v) / (a.hi - a.lo);                                       // 0 top, 1 bottom
   const f1 = (n) => (Math.round(n * 10) / 10);
@@ -327,14 +327,24 @@ const chart = (() => {
     marks.forEach((m) => { const mx = x(m.day) * W, left = mx - m.w - 8 >= 0, X = left ? mx - m.w - 8 : Math.min(mx + 8, W - m.w); let Y = Math.max(0, Math.min(H - 28, (y(m.a, a) + y(m.b, a)) / 2 * H - 14));
       for(let k = 0; k < 8 && put.some((q) => Math.abs(q[1] - Y) < 30 && X < q[0] + q[2] + 4 && q[0] < X + m.w + 4); k++) Y = Y + 32 > H - 28 ? 0 : Y + 32;
       put.push([X, Y, m.w]); m.el.style.transform = `translate(${X}px,${Y}px)`; });
-    // The value tag sits just above or below the line, as near its dot as it can, and never on the line, a dot or a label.
-    let spot = [Math.max(-20, Math.min(W - capW, px - half)), 0], best = Infinity;
-    const tryAt = (X) => { let top = py, low = py; for(let i = Math.max(0, Math.floor((X - 4) / 4)); i <= Math.min(band.length - 1, Math.ceil((X + capW + 4) / 4)); i++) if(band[i][0] <= band[i][1]){ top = Math.min(top, y(band[i][1], a) * H); low = Math.max(low, y(band[i][0], a) * H); }
-      for(const [Y, more] of [[top - 12 - TAG, 0], [low + 12, 12]]){
-        if(Y < -22 || Y > H - TAG || put.some((q) => X < q[0] + q[2] + 4 && q[0] < X + capW + 4 && Y < q[1] + 32 && q[1] < Y + TAG + 4)) continue;
-        const far = Math.hypot(Math.max(X - px, 0, px - X - capW), Math.abs(Y + TAG / 2 - py)) + Math.abs(X + half - px) * 0.2 + more; if(far < best){ best = far; spot = [X, Y]; }
-      } };
-    tryAt(spot[0]); for(let X = -20; X <= W - capW; X += 16) tryAt(X); tryAt(W - capW);
+    // The value tag stays beside its dot. Of the places there, it takes one that is clear of the line, the dots and the labels; if there is none, the one that covers least.
+    const clampX = (X) => Math.max(-20, Math.min(W - capW, X)), rows = band.map(([lo, hi]) => lo <= hi ? [y(hi, a) * H, y(lo, a) * H] : null);
+    let spot = [clampX(px - half), 0], best = Infinity;
+    const tryAt = (X, Y, more) => {
+      if(Y < -22 || Y > H - TAG) return;
+      const dx = Math.max(X - px, 0, px - X - capW), dy = Math.max(Y - py, 0, py - Y - TAG), gap = Math.hypot(dx, dy); if(gap < 8 || gap > (dx ? NEAR : FAR)) return;                 // further off only when the dot's own marker line runs through it
+      let hidden = 0; for(let i = Math.max(0, Math.floor((X - 4) / 4)); i <= Math.min(rows.length - 1, Math.ceil((X + capW + 4) / 4)); i++) if(rows[i] && rows[i][1] > Y - 4 && rows[i][0] < Y + TAG + 4) hidden++;
+      pts.forEach((q) => { const qx = x(q.day) * W, qy = y(q.value, a) * H; if(q !== p && qx > X - 5 && qx < X + capW + 5 && qy > Y - 5 && qy < Y + TAG + 5) hidden += 10; });
+      if(put.some((q) => X < q[0] + q[2] + 4 && q[0] < X + capW + 4 && Y < q[1] + 32 && q[1] < Y + TAG + 4)) hidden += 40;
+      const far = gap + Math.abs(X + half - px) * 0.2 + more + (hidden && 1000 + hidden * 20); if(far < best){ best = far; spot = [X, Y]; }
+    };
+    const xs = [...new Set([px - half, ...Array.from({ length: Math.ceil((capW + 40) / 8) + 1 }, (_, i) => px - capW - 20 + i * 8)].map(clampX))];
+    for(const X of xs){                                                                  // just above or just below the line, or right at the dot
+      let top = py, low = py; for(let i = Math.max(0, Math.floor((X - 4) / 4)); i <= Math.min(rows.length - 1, Math.ceil((X + capW + 4) / 4)); i++) if(rows[i]){ top = Math.min(top, rows[i][0]); low = Math.max(low, rows[i][1]); }
+      tryAt(X, top - 12 - TAG, 0); tryAt(X, low + 12, 12); tryAt(X, py - 12 - TAG, 0); tryAt(X, py + 12, 12);
+    }
+    if(best >= 1000) for(const X of xs) for(let d = 16; d <= NEAR; d += 5){ tryAt(X, py - d - TAG, 0); tryAt(X, py + d, 12); }
+    if(best >= 1000) for(const X of xs) for(let Y = py - TAG; Y <= py; Y += 8) tryAt(X, Y, 6);                       // beside the dot
     $('cap').style.transform = `translate(${spot[0]}px,${spot[1]}px)`;
   }
   function label(){

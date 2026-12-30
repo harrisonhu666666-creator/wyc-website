@@ -46,8 +46,9 @@ function fundAt(f, day){
 /* What each deposit in one fund has grown to by `today`. The parts always add up to the fund's value. Money taken out
    comes from unlocked deposits first, then from the one that unlocks soonest.
    Between two recorded values nobody knows on which day the account grew, and that changes the split when money moved
-   in between. So every possibility is worked out (all the growth before, between or after the moves) and the one that
-   leaves the least unlocked is kept: the page may show too little as available, never too much. */
+   in between. So the simple cases are worked out (all the growth before, between or after the moves) and the one that
+   leaves the least unlocked is kept. This is still an estimate: if the account both fell and rose in between, the true
+   amount can be lower. Only a value recorded on the day the money moves makes the split exact. */
 function deposits(f, today){
   const lastRec = f.values.length ? f.values[f.values.length - 1].day : -Infinity, total = (lots) => sum(lots, (l) => l.value), open = (lots) => sum(lots, (l) => l.unlock <= today ? l.value : 0);
   const days = [...new Set([...f.values.map((v) => v.day), ...f.moves.map((m) => m.day)])].filter((d) => d <= today && (d > lastRec || f.values.some((v) => v.day === d))).sort((a, b) => a - b);
@@ -279,7 +280,8 @@ function workingDay(m, n){                                 // the n-th working d
 }
 
 /* Check one typed value before it is saved. Returns { change, problem, warn }.
-   problem = cannot be saved. warn = looks unusual, save only after a second look. */
+   problem = cannot be saved. warn = looks unusual, save only after a second look.
+   'moved' = money moved since the value before, and this value fits better if some of that money is left out. */
 function checkValue(input, limit = 0.1){
   const { value, on, today } = input, day = toDay(on);
   const moves = input.moves.map((m) => ({ day: toDay(m.moved_on), net: (m.kind === 'out' ? -1 : 1) * +m.amount })).sort((a, b) => a.day - b.day);
@@ -289,11 +291,14 @@ function checkValue(input, limit = 0.1){
   if(!moves.length || day < moves[0].day) return { problem: 'No money was in this fund on that date.' };
   const before = values.filter((v) => v.day < day), same = values.find((v) => v.day === day), later = values.some((v) => v.day > day);
   const expect = fundAt({ moves, values: before }, day), change = expect > 0 ? value / expect - 1 : null, warn = [];
+  const from = before.length ? before[before.length - 1].day : -Infinity, since = moves.filter((m) => m.day > from && m.day <= day);
+  const without = [...since.map((m) => m.net), sum(since, (m) => m.net)].map((n) => expect - n).filter((n) => n > 0 && Math.abs(n - expect) >= 0.01);   // what it would be with one move, or all of them, not counted
+  if(without.some((n) => Math.abs(value - n) <= Math.min(Math.abs(value - expect), Math.abs(n - expect)))) warn.push('moved');
   if(change !== null && Math.abs(change) > limit) warn.push('jump');
   if(change === null && value > 0) warn.push('empty');
   if(same && same.value !== value) warn.push('replaces');
   if(later) warn.push('older');
-  return { change, expect, replaces: same ? same.value : null, warn };
+  return { change, expect, since, replaces: same ? same.value : null, warn };
 }
 
 // A typed amount: 29595, 29,595.35 or $29,595.35. Anything unclear (such as 25,00) is refused, not guessed.

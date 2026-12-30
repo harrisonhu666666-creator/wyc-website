@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 const C = window.WYC_CALC, $ = (id) => document.getElementById(id);
-const { compare, saveMove, usd, pct, nice } = window.WYC_CHECKS;
+const { compare, saveMove, movedText, usd, pct, nice } = window.WYC_CHECKS;
 const texts = (x) => typeof x === 'string' ? [x] : Object.values(x || {}).flatMap(texts);
 const PART = 'Saved. Wording with [brackets] stays hidden from investors.';
 const NO_NUMBER = 'Enter a number, such as 25000 or 29,595.35.';
@@ -127,8 +127,9 @@ function start({ sb, today }){
       e.preventDefault(); const v = C.readMoney(form.value.value), day = form.on.value, c = v === null ? { problem: NO_NUMBER } : !day ? { problem: 'Pick a date.' } : C.checkValue({ value: v, on: day, today, moves: of(moves, who, fund), values: of(values, who, fund) });
       if(c.problem){ note.textContent = c.problem; return; }
       const lines = [];
-      if(c.warn.includes('jump')) lines.push('That is ' + pct(c.change) + ' from ' + usd(c.expect) + '. Check the number of digits, and whether money was added or taken out and not entered yet.');
-      if(c.warn.includes('empty')) lines.push('This account was at $0 before. Has the deposit been entered?');
+      if(c.warn.includes('moved')) lines.push(movedText(c, v));
+      else if(c.warn.includes('jump')) lines.push('That is ' + pct(c.change) + ' from ' + usd(c.expect) + '. Check the number of digits, and whether money was added or taken out and not entered yet.');
+      if(c.warn.includes('empty') && !c.warn.includes('moved')) lines.push('This account was at $0 before. Has the deposit been entered?');
       if(c.warn.includes('replaces')) lines.push('This replaces ' + usd(c.replaces) + ', already saved for that day.');
       if(lines.length && seen !== lines.join()){ seen = lines.join(); warns.replaceChildren(...lines.map((t) => h('li', { textContent: t }))); warns.hidden = false; save.textContent = 'Save anyway'; return; }
       saveValue(save, { investor_id: who, fund_id: fund, value_on: day, value: v, source: 'correction' }, usd(v) + ' saved for ' + nameOf(who) + ' on ' + nice(day) + '. The investor sees it now.');
@@ -169,7 +170,7 @@ function start({ sb, today }){
     if(out && amount <= held && amount > had.free + 0.004) warn.push('Only ' + usd(had.free) + ' was unlocked on that date.');
     if(mv.some((x) => x.moved_on === on && x.kind === m.kind.value && +x.amount === amount)) warn.push('The same amount is already entered for that day.');
     if(vs.some((x) => x.value_on > on || (x.value_on === on && after === null))) warn.push('Values are already saved for that day or later. They must already count this money. If they do not, correct them next.');
-    if(after !== null){ const c = C.checkValue({ value: after, on, today, moves: [...mv, { kind: m.kind.value, amount, moved_on: on }], values: vs }); if(c.problem){ say('money-msg', c.problem); return; } if(c.warn.includes('jump')) warn.push('The account value is a big change from ' + usd(c.expect) + '. It should include this money.'); if(c.warn.includes('replaces')) warn.push('It replaces ' + usd(c.replaces) + ', already saved for that day.'); }
+    if(after !== null){ const c = C.checkValue({ value: after, on, today, moves: [...mv, { kind: m.kind.value, amount, moved_on: on }], values: vs }); if(c.problem){ say('money-msg', c.problem); return; } if(c.warn.includes('moved')) warn.push(movedText(c, after)); else if(c.warn.includes('jump')) warn.push('The account value is a big change from ' + usd(c.expect) + '. It should include this money.'); if(c.warn.includes('replaces')) warn.push('It replaces ' + usd(c.replaces) + ', already saved for that day.'); }
     if(warn.length && agreed !== warn.join()){ agreed = warn.join(); $('money-warns').replaceChildren(...warn.map((t) => h('li', { textContent: t }))); $('money-warns').hidden = false; btn.textContent = 'Save anyway'; say('money-msg', 'Please check this first.'); return; }
     let saved = false;
     const note = await saving(btn, async () => {
@@ -179,6 +180,7 @@ function start({ sb, today }){
       if(a.error) return problem(a.error);
       saved = true; let tail = '';
       if(after !== null){ const b = await sb.from('account_values').upsert([{ investor_id: who, fund_id: fund, value_on: on, value: after, source: 'correction' }], { onConflict: 'investor_id,fund_id,value_on' }); if(b.error) tail = ' But the account value was not saved. Add it under Account values.'; }
+      else if(!vs.some((x) => x.value_on === on)) tail = ' Reminder: no value is recorded for ' + nice(on) + ' yet. Add it under Account values.';
       await load(); draw(); return usd(amount) + (out ? ' taken out of ' : ' added to ') + nameOf(who) + '’s account in ' + fundOf(fund) + '.' + tail;
     });
     if(saved){ m.amount.value = m.after.value = ''; agreed = ''; $('money-warns').hidden = true; btn.textContent = 'Save'; }
@@ -232,7 +234,7 @@ function start({ sb, today }){
       (f) => { const amount = C.readMoney(f.amount.value), on = f.on.value, unlock = f.unlock ? f.unlock.value || null : null; return !amount ? NO_NUMBER : !on ? 'Pick a date.' : on > today ? 'That date is in the future.' : unlock && unlock < on ? 'The unlock date is before the deposit.' : startsOk(x, on) || { amount, moved_on: on, unlock_on: unlock, warn: [Math.abs(amount / x.amount - 1) > 0.1 ? 'This changes ' + usd(+x.amount) + ' to ' + usd(amount) + '. Check the number of digits.' : '', f.unlock && on !== x.moved_on && unlock === x.unlock_on ? 'The date changed but the unlock date did not.' : '', f.unlock && !unlock && x.unlock_on ? 'Without an unlock date this money shows as available to take out now.' : '', of(values, x.investor_id, x.fund_id).some((v) => v.value_on >= (on < x.moved_on ? on : x.moved_on)) ? 'Values are already saved for that day or later. They must already count this money correctly.' : ''].filter(Boolean) }; }, () => startsOk(x))) : none('No money in or out yet.')));
     $('fix-values').replaceChildren(...(vals.length ? vals.slice(0, shown).map((x) => line('account_values', x, usd(+x.value), nice(x.value_on) + ' · ' + fundOf(x.fund_id) + (x.source === 'correction' ? ' · entered by you' : ' · from your file'),
       () => [money('Value', 'value', x.value), day('Date', 'on', x.value_on, today)],
-      (f) => { const value = C.readMoney(f.value.value), on = f.on.value; if(value === null) return NO_NUMBER; if(!on) return 'Pick a date.'; const c = C.checkValue({ value, on, today, moves: of(moves, x.investor_id, x.fund_id), values: of(values, x.investor_id, x.fund_id).filter((v) => v.id !== x.id) }); return c.problem || { value, value_on: on, source: 'correction', warn: [c.warn.includes('jump') ? 'That is ' + pct(c.change) + ' from ' + usd(c.expect) + '. Check the number of digits.' : '', c.warn.includes('empty') ? 'This account was at $0 before.' : ''].filter(Boolean) }; })) : none('No values yet.')));
+      (f) => { const value = C.readMoney(f.value.value), on = f.on.value; if(value === null) return NO_NUMBER; if(!on) return 'Pick a date.'; const c = C.checkValue({ value, on, today, moves: of(moves, x.investor_id, x.fund_id), values: of(values, x.investor_id, x.fund_id).filter((v) => v.id !== x.id) }); return c.problem || { value, value_on: on, source: 'correction', warn: [c.warn.includes('moved') ? movedText(c, value) : c.warn.includes('jump') ? 'That is ' + pct(c.change) + ' from ' + usd(c.expect) + '. Check the number of digits.' : '', c.warn.includes('empty') && !c.warn.includes('moved') ? 'This account was at $0 before.' : ''].filter(Boolean) }; })) : none('No values yet.')));
     $('fix-more').hidden = vals.length <= shown;
   }
 

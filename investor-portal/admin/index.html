@@ -85,7 +85,8 @@
           <label class="field"><span>Date</span><input name="on" type="date"></label>
           <label class="field" id="money-unlock"><span>Unlocks on</span><input name="unlock" type="date"></label>
         </div>
-        <label class="field"><span>Account value at the end of that day, with this money counted (optional)</span><input name="after" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label class="field"><span>Account value at the end of that day, with this money counted</span><input name="after" type="text" inputmode="decimal" autocomplete="off" aria-describedby="after-note"></label>
+        <p class="note" id="after-note">Please add it whenever you can. Without a value on the day money moves, &ldquo;Available to request&rdquo; is an estimate and can be a little too high.</p>
         <p class="note" id="money-note"></p>
         <ul class="warns" id="money-warns" hidden></ul>
         <button type="submit" class="go">Save</button>

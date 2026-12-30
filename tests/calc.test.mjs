@@ -295,7 +295,7 @@ test('all the unlocked money taken out on a day with no value: nothing is left a
   const c = acc('2026-12-30', [mv('2026-08-01', 8000), locked, out('2026-11-15', 3000)], [val('2026-10-31', 8000), val('2026-11-30', 11000)]);
   assert.ok(c.free <= 5500.01 && c.free > 5000); near(c.free + c.locked, 11000, 0.02);
 });
-test('never more available than any way the account could have grown', () => {
+test('when the account only rises or only falls in between, never more available than it could be', () => {
   let n = 11; const rnd = () => (n = n * 16807 % 2147483647) / 2147483647;
   for(let k = 0; k < 2000; k++){
     // The true account: an unlocked and a locked deposit, daily growth, one withdrawal of unlocked money, then a value
@@ -304,6 +304,21 @@ test('never more available than any way the account could have grown', () => {
     const a = acc('2026-12-30', [mv('2026-10-31', Math.round(start[0] * 100) / 100), mv('2026-10-31', Math.round(start[1] * 100) / 100, 'a', '2027-01-31'), mv(C.toIso(C.toDay('2026-10-31') + turn), took, 'a', null, 'out')], [val('2026-10-31', Math.round((start[0] + start[1]) * 100) / 100), val('2026-11-30', Math.round((open + shut) * 100) / 100)]);
     assert.ok(a.free <= open + 0.05, JSON.stringify({ k, free: a.free, open, took, start, g1, g2 }));
   }
+});
+test('a value on the day money moves makes the split exact', () => {
+  const m = [mv('2026-12-01', 10000), mv('2026-12-10', 10000, 'a', '2027-03-10')], v = [val('2026-12-07', 10000), val('2026-12-14', 20000)];
+  near(acc('2026-12-30', m, v).free, 10000);                                                          // an estimate: 8,889 is possible too
+  near(acc('2026-12-30', m, [v[0], val('2026-12-10', 18000), v[1]]).free, 8888.89, 0.01);
+});
+test('typed value check: money moved since, and the value does not count it', () => {
+  const base = { today: '2026-12-30', moves: [mv('2026-10-01', 100000), mv('2026-12-28', 5000)], values: [val('2026-12-21', 100000)] }, at = (value, more) => C.checkValue({ ...base, value, on: '2026-12-28', ...more }).warn;
+  assert.deepEqual(at(100200), ['moved']); assert.deepEqual(at(105200), []); assert.deepEqual(at(104000), []); assert.deepEqual(at(108000), []);
+  assert.deepEqual(C.checkValue({ ...base, value: 100200, on: '2026-12-27' }).warn, []);                 // the day before the money came
+  const out = [base.moves[0], mv('2026-12-23', 5000, 'a', null, 'out')]; assert.deepEqual(at(99900, { moves: out }), ['moved']); assert.deepEqual(at(95100, { moves: out }), []);
+  const two = [base.moves[0], mv('2026-12-22', 5000), mv('2026-12-28', 5000)]; assert.deepEqual(at(105100, { moves: two }), ['moved']); assert.deepEqual(at(110100, { moves: two }), []);   // one of two is missing
+  assert.deepEqual(at(105000, { moves: [...base.moves, mv('2026-12-24', 5000, 'a', null, 'out')] }), ['moved']);                                                                       // in and out cancel, only one is counted
+  assert.deepEqual(at(1002000), ['jump']); assert.deepEqual(at(10020), ['jump']);                        // a wrong digit is a jump, not missing money
+  assert.deepEqual(at(9900, { moves: [mv('2026-12-20', 10000)], values: [] }), []);                      // a first value has nothing before it
 });
 test('a fall in the middle of a month counts, and a withdrawal does not', () => {
   const m = [mv('2026-10-01', 10000)], v = [val('2026-10-14', 11000), val('2026-10-21', 8800), val('2026-10-31', 11000), val('2026-11-30', 11500)];

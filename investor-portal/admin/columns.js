@@ -1,7 +1,7 @@
 /* What Harrison's spreadsheet looks like. This is the one place that knows its columns:
    if the file changes, change this file and nothing else.
    pick(rows) takes the cells of one sheet and gives back plain values:
-     { rows: [{ line, investor, fund, day, value, shown, unsure }], note }   or   { problem }
+     { rows: [{ line, investor, fund, day, value, shown, unsure, other, typed }], note }   or   { problem }
    tables(sheets) does that for a whole file and gives back every sheet that could be the right one. */
 (function(root, make){ if(typeof module === 'object' && module.exports) module.exports = make(require('../calc.js')); else root.WYC_COLUMNS = make(root.WYC_CALC); })(this, function(C){
 'use strict';
@@ -49,13 +49,15 @@ function pick(rows, from1904){
   const dayFirst = pairs.some((m) => +m[1] > 12), monthFirst = pairs.some((m) => +m[2] > 12);
   // Excel turns the typed dates it understands into its own and leaves the rest as text. Then either kind can have its day and month swapped.
   const kinds = body.map((r) => cell(r || [], 'day')).filter((x) => clean(x)), unsure = kinds.some((x) => typeof x === 'number') && kinds.some((x) => typeof x !== 'number' && (readDay(x) || readDay(x, true)));
-  const mixed = dayFirst && monthFirst, note = mixed ? 'Some dates are month first and some are day first. Use one way in the whole file.' : unsure ? 'Some dates are Excel dates and some are typed text, so check every date. Nothing is ticked for you.' : pairs.length && !dayFirst && !monthFirst ? 'Dates were read as month/day/year.' : '';
+  const mixed = dayFirst && monthFirst, note = mixed ? 'Some dates are month first and some are day first. Use one way in the whole file.' : unsure ? 'Some dates are Excel dates and some are typed text, so check every date. Nothing is ticked for you.' : pairs.some((m) => +m[1] !== +m[2]) && !dayFirst && !monthFirst ? 'Dates were read as month/day/year, but they could be day first. Check every date. Those rows are not ticked for you.' : '';
   const out = [];
   body.forEach((r, i) => {
     if(!r || (!clean(cell(r, 'investor')) && !clean(cell(r, 'value')))) return;      // an empty line
     const v = cell(r, 'value'), d = cell(r, 'day');
-    out.push({ line: at + i + 2, investor: clean(cell(r, 'investor')), fund: clean(cell(r, 'fund')), day: mixed && /^\d{1,2}[/.-]\d{1,2}[/.-]\d+$/.test(clean(d)) ? null : readDay(d, dayFirst, from1904),
-      value: typeof v === 'number' ? (isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null) : C.readMoney(clean(v)), shown: clean(v), ...(unsure ? { unsure } : {}) });
+    // 07/12/2026 can be 12 July or 7 December. When no other date in the file settles it, the other reading goes along.
+    const day = readDay(d, dayFirst, from1904), flip = !dayFirst && !monthFirst && typeof d !== 'number' ? readDay(d, true) : null, two = flip && flip !== day;
+    out.push({ line: at + i + 2, investor: clean(cell(r, 'investor')), fund: clean(cell(r, 'fund')), day: mixed && /^\d{1,2}[/.-]\d{1,2}[/.-]\d+$/.test(clean(d)) ? null : day,
+      value: typeof v === 'number' ? (isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null) : C.readMoney(clean(v)), shown: clean(v), ...(unsure ? { unsure } : {}), ...(two ? { other: flip, typed: clean(d) } : {}) });
   });
   return { rows: out, note };
 }

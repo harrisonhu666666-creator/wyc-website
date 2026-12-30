@@ -5,9 +5,16 @@
 const usd = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: Math.round(n * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const pct = (r) => (r < 0 ? '−' : '+') + (Math.abs(r) * 100).toFixed(1) + '%';
 const nice = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const REWRITE = 'If that is the right one, write the month as a word in the file and drop it again.';
 const same = (x) => String(x || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 
-/* Compare rows of { line, investor, fund, day, value, unsure } with what is saved. This is the only way in for new values,
+// Money moved, but the new value looks as if it was not counted. Says what moved, what was expected and what the investor would see.
+function movedText(c, value){
+  const list = c.since.map((m) => usd(Math.abs(m.net)) + (m.net < 0 ? ' was taken out on ' : ' was added on ') + nice(C.toIso(m.day))), off = value - c.expect;
+  return list.join(', ') + ', so this should be near ' + usd(c.expect) + '. ' + usd(value) + ' looks as if ' + (list.length > 1 ? 'some of that money' : 'that money') + ' is not counted, and the investor would see a ' + usd(Math.abs(off)) + (off < 0 ? ' loss.' : ' gain.');
+}
+
+/* Compare rows of { line, investor, fund, day, value, unsure, other } with what is saved. This is the only way in for new values,
    so another source can be plugged in here. Returns what can be saved, what is already saved and what can't be used. */
 function compare(rows, { people, funds, moves, values, today }){
   const fresh = [], bad = [], good = [], days = new Map(), of = (list, who, fund) => list.filter((y) => y.investor_id === who && y.fund_id === fund); let already = 0;
@@ -33,11 +40,13 @@ function compare(rows, { people, funds, moves, values, today }){
     if(old && +old.value === x.value){ already++; return; }
     // Compare with the last value that looks right, whether it is saved or comes earlier in this file.
     const base = [...saved, ...fresh.filter((f) => f.row.investor_id === id && f.row.fund_id === fund && !f.warn.length).map((f) => f.row)], c = C.checkValue({ value: x.value, on: x.day, today, moves: of(moves, id, fund), values: base });
-    if(c.problem) return no(x, c.problem.charAt(0).toLowerCase() + c.problem.slice(1));
+    if(c.problem) return no(x, c.problem.charAt(0).toLowerCase() + c.problem.slice(1) + (x.other ? ' “' + x.typed + '” was read as ' + nice(x.day) + ', but it could mean ' + nice(x.other) + '. ' + REWRITE : ''));
     const warn = [], before = base.filter((v) => v.value_on < x.day).sort((a, b) => a.value_on < b.value_on ? -1 : 1).at(-1);
     if(x.unsure) warn.push('Check the date. This file mixes Excel dates and typed dates, so the day and month may be swapped.');
-    if(c.warn.includes('jump')) warn.push('A change of ' + pct(c.change) + '. Expected near ' + usd(c.expect) + '. Was money added or taken out and not entered yet?');
-    if(c.warn.includes('empty')) warn.push('This account was at $0 before. Has the deposit been entered?');
+    if(x.other) warn.push('“' + x.typed + '” was read as ' + nice(x.day) + ', but it could mean ' + nice(x.other) + '. ' + REWRITE);
+    if(c.warn.includes('moved')) warn.push(movedText(c, x.value));
+    else if(c.warn.includes('jump')) warn.push('A change of ' + pct(c.change) + '. Expected near ' + usd(c.expect) + '. Was money added or taken out and not entered yet?');
+    if(c.warn.includes('empty') && !c.warn.includes('moved')) warn.push('This account was at $0 before. Has the deposit been entered?');
     if(c.warn.includes('replaces')) warn.push('Replaces ' + usd(c.replaces) + (old.source === 'correction' ? ', which you entered by hand.' : ', already saved for that day.'));
     else if(c.warn.includes('older')) warn.push('Newer values are already saved. This one would be added before them.');
     fresh.push({ row: { investor_id: id, fund_id: fund, value_on: x.day, value: x.value, source: 'file' }, warn, before, change: c.change });
@@ -59,5 +68,5 @@ async function saveMove(sb, row, memory){
   const got = await look(); if(!got) return { unsure: true };
   return got.length ? settle(got[0]) : { error };
 }
-return { compare, saveMove, usd, pct, nice };
+return { compare, saveMove, movedText, usd, pct, nice };
 });
