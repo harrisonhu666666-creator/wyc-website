@@ -182,7 +182,7 @@ async function admin(){
   $('signout').addEventListener('click', signOut);
   say($('sub'), 'Signed in as ' + (who.profile.full_name || who.user.email));
 
-  let investors = [], docs = [];
+  let investors = [], docs = [], tools = null;                     // the money, terms and wording tools live in admin/admin.js
   async function load(){
     const [p, d] = await Promise.all([
       sb.from('profiles').select('id, full_name, email, role, created_at').order('full_name', { ascending: true }),
@@ -191,6 +191,7 @@ async function admin(){
     if(p.error || d.error){ say($('msg'), 'Could not load the lists. Please reload the page.'); return; }
     investors = p.data.filter((x) => x.role === 'investor'); docs = d.data;
     drawInvestors(); drawDocs(); fillPicker();
+    if(tools) tools.people(investors);
   }
 
   function fillPicker(){
@@ -207,6 +208,8 @@ async function admin(){
     for(const i of investors){
       const n = docs.filter((d) => d.investor_id === i.id).length;
       const li = el('li', 'row'), text = el('div', 'row-text'), actions = el('div', 'row-actions');
+      const view = el('a', 'ghost', 'View page'), terms = el('button', 'ghost', 'Terms'); view.href = P + 'account/?view=' + i.id; terms.type = 'button';
+      terms.addEventListener('click', () => tools.terms(i)); actions.append(view, terms);
       text.append(el('span', 'row-title', i.full_name || '(no name)'));
       text.append(el('span', 'row-meta', [i.email, n + (n === 1 ? ' document' : ' documents')].filter(Boolean).join(' · ')));
       const b = el('button', 'ghost', 'New password link'); b.type = 'button';
@@ -282,7 +285,7 @@ async function admin(){
   const up = $('upload');
   up.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const investor_id = up.investor.value, title = up.title.value.trim(), period = up.period.value.trim(), file = up.file.files[0];
+    const investor_id = up.investor.value, title = up.title.value.trim(), kind = up.kind.value, period = up.period.value.trim(), file = up.file.files[0];
     if(!investor_id){ say($('up-msg'), 'Choose an investor.'); return; }
     if(!title){ say($('up-msg'), 'Enter a title, such as “Monthly statement”.'); return; }
     if(!file){ say($('up-msg'), 'Choose a file.'); return; }
@@ -296,15 +299,17 @@ async function admin(){
     const btn = up.querySelector('.go'); busy(btn, true, 'Uploading…'); say($('up-msg'), '');
     const s = await sb.storage.from(BUCKET).upload(path, file, { contentType: type, upsert: false });
     if(s.error){ busy(btn, false); say($('up-msg'), 'Upload failed: ' + s.error.message); return; }
-    const r = await sb.from('documents').insert({ investor_id, title, period, storage_path: path });
+    const r = await sb.from('documents').insert({ investor_id, kind, title, period, storage_path: path });
     busy(btn, false);
     if(r.error){ await sb.storage.from(BUCKET).remove([path]); say($('up-msg'), 'Not saved: ' + r.error.message); return; }
     const who2 = investors.find((i) => i.id === investor_id);
-    up.reset(); up.investor.value = investor_id;
+    up.reset(); up.investor.value = investor_id; up.kind.value = kind;
     say($('up-msg'), '“' + title + '” is now in ' + (who2 ? who2.full_name : 'the investor') + '’s account.');
     await load();
   });
 
+  tools = window.WYC_ADMIN.start({ sb, today: today() });
+  if(DEMO) window.WYC_DEMO.bar(DEMO, $('foot'));
   await load();
 }
 

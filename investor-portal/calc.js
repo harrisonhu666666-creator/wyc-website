@@ -223,5 +223,11 @@ function checkValue(input, limit = 0.1){
   return { change, expect, replaces: same ? same.value : null, warn };
 }
 
-return { toDay, toIso, monthOf, monthEnd, addMonths, account, eth, curve, axis, workingDay, checkValue, worstFall };
+// A typed amount: 29595, 29,595.35 or $29,595.35. Anything unclear (such as 25,00) is refused, not guessed.
+function readMoney(text){
+  const t = String(text).trim().replace(/^\$\s*/, '');
+  return /^(\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?$/.test(t) ? +t.replace(/,/g, '') : null;
+}
+
+return { readMoney, toDay, toIso, monthOf, monthEnd, addMonths, account, eth, curve, axis, workingDay, checkValue, worstFall };
 });

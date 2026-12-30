@@ -171,3 +171,8 @@ test('weekly check: normal, jump, deposit since, future, replaced, before the fi
   assert.deepEqual(C.checkValue({ ...base, value: 1090, on: '2026-12-21' }).warn, ['replaces']);
   assert.deepEqual(C.checkValue({ ...base, value: 1050, on: '2026-12-14' }).warn, ['older']);
 });
+
+test('typed amounts: clear ones are read, unclear ones are refused', () => {
+  for(const [t, v] of [['25000', 25000], ['29,595.35', 29595.35], ['$1,000,000', 1e6], [' $ 12.5 ', 12.5], ['0', 0]]) assert.equal(C.readMoney(t), v, t);
+  for(const t of ['', '25,00', '25.000,50', '1,0000', '-5', '1e5', '25k', '12.345', 'abc', '1 000']) assert.equal(C.readMoney(t), null, t);
+});

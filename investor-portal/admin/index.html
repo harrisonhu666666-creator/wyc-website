@@ -15,6 +15,7 @@
     document.documentElement.setAttribute('data-theme', ok(q)? q : ok(s)? s : (h>=7&&h<19?'light':'dark')); })();
 </script>
 <link rel="stylesheet" href="/investor-portal/portal.css">
+<link rel="stylesheet" href="/investor-portal/admin/admin.css">
 </head>
 <body data-page="admin">
 <main class="page">
@@ -24,7 +25,7 @@
     <button type="button" data-set="dark" aria-pressed="false">Night</button>
   </div>
 
-  <section class="panel wide" aria-labelledby="title">
+  <section class="panel wide tools" aria-labelledby="title">
     <a href="/" class="logo" aria-label="WYC Capital home"><canvas id="logo" aria-hidden="true"></canvas></a>
     <h1 id="title">Admin</h1>
     <p class="sub" id="sub">&nbsp;</p>
@@ -38,6 +39,69 @@
       </div>
     </div>
 
+    <nav class="tabs" id="tools" aria-label="Admin tools">
+      <button type="button" data-tool="week" aria-pressed="true">Weekly update</button>
+      <button type="button" data-tool="money" aria-pressed="false">Money in and out</button>
+      <button type="button" data-tool="people" aria-pressed="false">Investors</button>
+      <button type="button" data-tool="fix" aria-pressed="false">Correct a mistake</button>
+      <button type="button" data-tool="words" aria-pressed="false">Wording</button>
+      <button type="button" data-tool="docs" aria-pressed="false">Documents</button>
+    </nav>
+
+    <div class="tool" id="tool-week">
+      <h2>Weekly update</h2>
+      <p class="note">Type what each account is worth at the end of the day. Empty boxes are skipped. Money added or taken out goes in first, under Money in and out.</p>
+      <form id="week" class="block" novalidate onsubmit="return false">
+        <label class="field short"><span>Date for every row</span><input id="week-date" type="date"></label>
+        <ul class="rows" id="week-rows"></ul>
+        <label class="check" id="week-tick" hidden><input type="checkbox" id="week-sure"> <span id="week-sure-t"></span></label>
+        <button type="submit" class="go" id="week-save" disabled>Save all</button>
+        <p class="msg" id="week-msg" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <div class="tool" id="tool-money" hidden>
+      <h2>Money in and out</h2>
+      <form id="money" class="block" novalidate onsubmit="return false">
+        <div class="pair">
+          <label class="field"><span>Investor</span><select name="investor"></select></label>
+          <label class="field"><span>Fund</span><select name="fund"></select></label>
+          <label class="field"><span>What happened</span><select name="kind"><option value="in">Money added</option><option value="out">Money taken out</option></select></label>
+          <label class="field"><span>Amount in US dollars</span><input name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="25,000"></label>
+          <label class="field"><span>Date</span><input name="on" type="date"></label>
+          <label class="field" id="money-unlock"><span>Unlocks on</span><input name="unlock" type="date"></label>
+        </div>
+        <label class="field"><span>Account value at the end of that day, with this money counted (optional)</span><input name="after" type="text" inputmode="decimal" autocomplete="off"></label>
+        <p class="note" id="money-note"></p>
+        <ul class="warns" id="money-warns" hidden></ul>
+        <button type="submit" class="go">Save</button>
+        <p class="msg" id="money-msg" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <div class="tool" id="tool-people" hidden>
+    <h2>Investors</h2>
+    <ul class="rows" id="investors"></ul>
+
+      <div id="terms-box" hidden>
+        <h2 id="terms-title">Terms</h2>
+        <p class="note">Copy these from the signed agreement. An empty box is not shown to the investor. A new lock-up applies to deposits you add from now on.</p>
+        <form id="terms" class="block" novalidate onsubmit="return false">
+          <div class="pair">
+            <label class="field"><span>Agreement signed on</span><input name="signed_on" type="date"></label>
+            <label class="field"><span>Paid out in</span><input name="payout_in" type="text" maxlength="60" autocomplete="off"></label>
+            <label class="field"><span>Lock-up per deposit, months</span><input name="lock_months" type="number" min="0" max="120" step="1"></label>
+            <label class="field"><span>Investor&rsquo;s share of profit, %</span><input name="investor_share" type="number" min="0" max="100" step="0.01"></label>
+            <label class="field"><span>Notice to withdraw</span><input name="notice_count" type="number" min="0" max="365" step="1"></label>
+            <label class="field"><span>Notice counted in</span><select name="notice_unit"><option value="months">Months</option><option value="days">Days</option></select></label>
+            <label class="field"><span>Paid after notice ends, business days</span><input name="paid_days" type="number" min="0" max="90" step="1"></label>
+            <label class="field"><span>Statement after month end, business days</span><input name="statement_days" type="number" min="0" max="60" step="1"></label>
+          </div>
+          <label class="field"><span>Note under the profit split</span><textarea name="profit_note" rows="2"></textarea></label>
+          <button type="submit" class="go">Save terms</button>
+          <p class="msg" id="terms-msg" role="status" aria-live="polite"></p>
+        </form>
+      </div>
     <h2>Invite an investor</h2>
     <form id="invite" class="block" novalidate onsubmit="return false">
       <label class="field">
@@ -53,11 +117,40 @@
       <p class="msg" id="inv-msg" role="status" aria-live="polite"></p>
     </form>
 
-    <h2>Upload a statement</h2>
+    </div>
+
+    <div class="tool" id="tool-fix" hidden>
+      <h2>Correct a mistake</h2>
+      <label class="field"><span>Investor</span><select id="fix-investor"></select></label>
+      <p class="msg" id="fix-msg" role="status" aria-live="polite"></p>
+      <h2>Money in and out</h2>
+      <ul class="rows" id="fix-moves"></ul>
+      <h2>Account values</h2>
+      <ul class="rows" id="fix-values"></ul>
+      <p class="bar" id="fix-more" hidden><button type="button" class="ghost">Show older values</button></p>
+    </div>
+
+    <div class="tool" id="tool-words" hidden>
+      <p class="note top">Every signed-in investor reads this wording. A sentence with [brackets] counts as unfinished and stays hidden from them.</p>
+      <h2>Funds</h2>
+      <div id="word-funds"></div>
+      <p class="bar left"><button type="button" class="ghost" id="fund-add">Add a fund</button></p>
+      <h2>Monthly note</h2>
+      <form id="word-note" class="block" novalidate onsubmit="return false"></form>
+      <h2>Strategy tab</h2>
+      <form id="word-strategy" class="block" novalidate onsubmit="return false"></form>
+    </div>
+
+    <div class="tool" id="tool-docs" hidden>
+    <h2>Upload a document</h2>
     <form id="upload" class="block" novalidate onsubmit="return false">
       <label class="field">
         <span>Investor</span>
         <select name="investor" id="up-investor" required><option value="">Choose an investor</option></select>
+      </label>
+      <label class="field">
+        <span>Kind</span>
+        <select name="kind"><option value="statement">Statement</option><option value="agreement">Agreement</option><option value="other">Other</option></select>
       </label>
       <label class="field">
         <span>Title</span>
@@ -75,24 +168,24 @@
       <p class="msg" id="up-msg" role="status" aria-live="polite"></p>
     </form>
 
-    <h2>Investors</h2>
-    <ul class="rows" id="investors"></ul>
-
     <h2>All documents</h2>
     <ul class="rows" id="alldocs"></ul>
 
+    </div>
+
     <p class="bar">
-      <a class="ghost" href="/investor-portal/account/">My documents</a>
       <button type="button" class="ghost" id="signout">Sign out</button>
     </p>
   </section>
 
-  <footer class="foot">&copy; <span id="year">2026</span> WYC Capital</footer>
+  <footer class="foot" id="foot">&copy; <span id="year">2026</span> WYC Capital</footer>
 </main>
 <script src="/assets/logo-mask.js"></script>
 <script src="/investor-portal/portal.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="/investor-portal/config.js"></script>
+<script src="/investor-portal/calc.js"></script>
+<script src="/investor-portal/admin/admin.js"></script>
 <script src="/investor-portal/app.js"></script>
 </body>
 </html>
