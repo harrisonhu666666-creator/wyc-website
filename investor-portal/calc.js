@@ -97,7 +97,7 @@ function account(input){
 
   // Points on the chart: the first deposit, every recorded value, and money that moved after the last value.
   const days = [...new Set([first, ...recorded, ...emptied, ...moves.filter((m) => lastRec === null || m.day > lastRec).map((m) => m.day)])].sort((a, b) => a - b);
-  const series = days.map((day) => ({ day, value: at(day), recorded: recorded.includes(day) || emptied.includes(day) }));
+  const series = days.map((day) => ({ day, value: at(day), recorded: recorded.includes(day) || emptied.includes(day), dot: day === first || recorded.includes(day) }));   // dot: a real record, never a sum of one
 
   const stretches = [];
   series.forEach((p, i) => {

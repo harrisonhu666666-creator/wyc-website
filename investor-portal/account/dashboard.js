@@ -263,7 +263,7 @@ function weekBars(V, eth){
 // ── The chart ──
 const chart = (() => {
   const H = 290, plot = $('plot'), hit = $('hit'), views = {}, btns = [...document.querySelectorAll('#views button')];
-  let acc, base, view = 'account', W = 0, capW = 150, at = 0, marks = [], x = () => 0;
+  let acc, base, view = 'account', W = 0, capW = 150, at = 0, marks = [], pts = [], x = () => 0;
   const y = (v, a) => (a.hi - v) / (a.hi - a.lo);                                       // 0 top, 1 bottom
   const f1 = (n) => (Math.round(n * 10) / 10);
   // Paths are drawn once, on the Account scale. Another view only stretches them.
@@ -289,8 +289,14 @@ const chart = (() => {
     marks = groups.map((g) => ({ ...g, el: h('span', 'mark', (g.net < 0 ? 'Took out ' : 'Added ') + usd(Math.abs(g.net)) + (g.n > 1 ? ' (' + g.n + ' times)' : '')) }));
     $('marks').replaceChildren(...marks.map((m) => m.el));
     if(eth) addEth(eth);
-    ticks(); at = s.length - 1; hit.setAttribute('aria-valuemax', s.length - 1);
-    new ResizeObserver(() => { const w = plot.clientWidth; if(!w || w === W) return; W = w; marks.forEach((m) => { m.w = m.el.offsetWidth; }); xLabels(); place(); }).observe(plot);
+    pts = s.filter((p) => p.dot); ticks(); at = pts.length - 1; hit.setAttribute('aria-valuemax', at);
+    new ResizeObserver(() => { const w = plot.clientWidth; if(!w || w === W) return; W = w; marks.forEach((m) => { m.w = m.el.offsetWidth; }); xLabels(); dots(); place(); }).observe(plot);
+  }
+  // A small dot on every recorded value. Where they would crowd, some are left out; the pointer still finds them all.
+  function dots(){
+    const px = (p) => x(p.day) * W, gaps = pts.slice(1).map((p, i) => px(p) - px(pts[i])).sort((a, b) => a - b), GAP = gaps[gaps.length >> 1] < 14 ? 32 : 12, end = pts[pts.length - 1], keep = [];
+    pts.forEach((p) => { if(!keep.length || p === end || (px(p) - px(keep[keep.length - 1]) >= GAP && px(end) - px(p) >= GAP)) keep.push(p); });
+    const d = keep.map((p) => `M${f1(x(p.day) * 1000)} ${f1(y(p.value, base) * 300)}h.01`).join(''); $('p-ring').setAttribute('d', d); $('p-dots').setAttribute('d', d);
   }
   function addEth(eth){
     if(!base) return;
@@ -310,7 +316,7 @@ const chart = (() => {
     $('xaxis').replaceChildren(...list.map(([d, name]) => { const px = x(d) * W; if(px - prev < 34 || px > W - 24) return null; prev = px; const e = h('span', null, name); e.style.left = px + 'px'; return e; }).filter(Boolean));
   }
   function place(){                                                                     // everything that moves with the view or the pointer
-    const a = views[view], p = acc.series[at], px = x(p.day) * W, py = y(p.value, a) * H, half = capW / 2;
+    const a = views[view], p = pts[at], px = x(p.day) * W, py = y(p.value, a) * H, half = capW / 2;
     $('rule').style.transform = `translateX(${px}px)`; $('dot').style.transform = `translate(${px}px,${py}px)`;
     const put = [];
     marks.forEach((m) => { const mx = x(m.day) * W, left = mx - m.w - 8 >= 0, X = left ? mx - m.w - 8 : Math.min(mx + 8, W - m.w); let Y = Math.max(0, Math.min(H - 28, (y(m.a, a) + y(m.b, a)) / 2 * H - 14));
@@ -322,7 +328,7 @@ const chart = (() => {
     $('cap').style.transform = `translate(${spot[0]}px,${spot[1]}px)`;
   }
   function label(){
-    const p = acc.series[at], v = usd(p.value), d = short(p.day);
+    const p = pts[at], v = usd(p.value), d = short(p.day);
     say('cap-v', v); say('cap-d', d); hit.setAttribute('aria-valuenow', at); hit.setAttribute('aria-valuetext', long(p.day) + ', ' + v);
   }
   function pick(i){ if(i === at) return; at = i; label(); place(); }
@@ -344,11 +350,12 @@ const chart = (() => {
   }
   btns.forEach((b) => b.addEventListener('click', () => setView(b)));
   let box = null, want = null;                                                          // pointer moves are answered once per frame
-  const move = (e) => { if(!acc || !W) return; const cx = e.clientX; if(want === null) requestAnimationFrame(() => { if(!box) box = hit.getBoundingClientRect(); const t = (want - box.left) / box.width, s = acc.series; want = null; let b = 0; s.forEach((p, i) => { if(Math.abs(x(p.day) - t) < Math.abs(x(s[b].day) - t)) b = i; }); pick(b); }); want = cx; };
-  const leave = () => { box = null; if(acc) requestAnimationFrame(() => pick(acc.series.length - 1)); };
-  hit.addEventListener('pointerenter', () => { box = null; }); hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', (e) => { box = null; move(e); }); hit.addEventListener('pointerleave', leave);
+  const move = (e) => { if(!acc || !W) return; const cx = e.clientX; if(want === null) requestAnimationFrame(() => { if(!box) box = hit.getBoundingClientRect(); const t = (want - box.left) / box.width, s = pts; want = null; let b = 0; s.forEach((p, i) => { if(Math.abs(x(p.day) - t) < Math.abs(x(s[b].day) - t)) b = i; }); pick(b); }); want = cx; };
+  const leave = () => { box = null; if(acc) requestAnimationFrame(() => pick(pts.length - 1)); };
+  hit.addEventListener('pointerenter', () => { box = null; }); hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', (e) => { box = null; move(e); }); hit.addEventListener('pointerleave', (e) => { if(e.pointerType !== 'touch') leave(); });
+  hit.addEventListener('pointercancel', leave); document.addEventListener('pointerdown', (e) => { if(e.target !== hit) leave(); });   // a tap stays until the next tap elsewhere, or a scroll
   addEventListener('scroll', () => { box = null; }, { passive: true });
-  hit.addEventListener('keydown', (e) => { const n = acc.series.length - 1, to = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, Home: 0, End: n }[e.key]; if(to === undefined) return; e.preventDefault(); pick(Math.max(0, Math.min(n, to))); });
+  hit.addEventListener('keydown', (e) => { const n = pts.length - 1, to = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, Home: 0, End: n }[e.key]; if(to === undefined) return; e.preventDefault(); pick(Math.max(0, Math.min(n, to))); });
   hit.addEventListener('blur', leave);
   new ResizeObserver((e) => { const w = $('cap').offsetWidth; if(w && w !== capW){ capW = w; if(acc && W) place(); } }).observe($('cap'));
   return { draw: (V, eth) => { draw(V, eth); if(base) label(); }, addEth };

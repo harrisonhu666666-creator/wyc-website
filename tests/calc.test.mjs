@@ -266,3 +266,12 @@ test('typed amounts: clear ones are read, unclear ones are refused', () => {
   for(const [t, v] of [['25000', 25000], ['29,595.35', 29595.35], ['$1,000,000', 1e6], [' $ 12.5 ', 12.5], ['0', 0]]) assert.equal(C.readMoney(t), v, t);
   for(const t of ['', '25,00', '25.000,50', '1,0000', '-5', '1e5', '25k', '12.345', 'abc', '1 000']) assert.equal(C.readMoney(t), null, t);
 });
+
+test('dots sit only on the first deposit and on recorded values', () => {
+  const dots = (a) => a.series.filter((p) => p.dot).map((p) => [C.toIso(p.day), p.value]);
+  const a = acc('2026-12-30', [mv('2026-10-01', 10000), mv('2026-11-10', 5000), mv('2026-12-20', 2000)], [val('2026-10-31', 10400), val('2026-11-30', 15300)]);
+  assert.deepEqual(dots(a), [['2026-10-01', 10000], ['2026-10-31', 10400], ['2026-11-30', 15300]]);   // no dot on money that came after the last value
+  assert.equal(a.value, 17300); assert.equal(a.series.length, 4);
+  const b = acc('2026-12-30', [mv('2026-10-01', 1000), mv('2026-11-01', 1100, 'a', null, 'out'), mv('2026-12-01', 2000)], [val('2026-10-31', 1100), val('2026-12-28', 2050)]);
+  assert.deepEqual(dots(b).map((d) => d[0]), ['2026-10-01', '2026-10-31', '2026-12-28']);              // nor on an emptied account
+});
